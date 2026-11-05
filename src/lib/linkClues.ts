@@ -92,6 +92,11 @@ export function youtubeClues(description: string): LinkClue[] {
   let pinList = false;
 
   const lines = description.split(/\r?\n/).map((l) => l.trim());
+  /**
+   * `📍` 없이 번호만 쓰는 채널이 많다 — "1. 부전시장 / 2. 부산타워 …".
+   * "1. 구독 2. 좋아요" 같은 안내와 가르려고 세 줄 이상 이어질 때만 목록으로 본다.
+   */
+  const numberedList = lines.filter((l) => NUMBERED.test(l)).length >= 3;
 
   for (const [i, line] of lines.entries()) {
     if (line === "" && lines[i - 1] === "") pinList = false;
@@ -120,8 +125,9 @@ export function youtubeClues(description: string): LinkClue[] {
     }
 
     const numbered = line.match(NUMBERED);
-    if (numbered && next.includes("📍")) {
-      const name = clean(numbered[1]);
+    if (numbered && (next.includes("📍") || numberedList)) {
+      // "1. 부전시장 (부산역→부전역, 지하철 12분)" — 괄호 뒤는 가는 길 안내지 이름이 아니다
+      const name = pinName(numbered[1]);
       if (name) clues.push({ name, evidence: `설명 “${line}”`, kind: "pin" });
       continue;
     }

@@ -296,9 +296,12 @@ async function searchClue(clue: LinkClue): Promise<Candidate | null> {
   try {
     // 같은 이름의 빌라 · 아파트가 첫 결과로 오는 일이 있다("씨메르") — 주거시설은 건너뛴다
     // 검색 사각형에 김해 일부가 걸친다 — 주소가 부산인 곳만
-    const place = (await searchKakao(clue.name, 5)).find(
+    const usable = (await searchKakao(clue.name, 5)).filter(
       (p) => !RESIDENTIAL.test(p.category ?? "") && p.addr?.startsWith("부산"),
     );
+    // 첫 결과가 이름이 전혀 다른 곳일 때가 있다 — "부산타워" 를 치면 용두산공원이 1위, 부산타워가 2위다.
+    // 이름이 겹치는 곳을 먼저 고르고, 없으면 지금처럼 첫 결과를 쓴다
+    const place = usable.find((p) => sharesBigram(clue.name, p.name)) ?? usable[0];
     if (!place) return null;
     // 단서와 가게 이름이 두 글자도 안 겹치면 엉뚱한 곳이다 — "광복로" → "올리브영 남포점". 영어 단서는 한글 이름과 비교할 수 없어 뺀다
     if (clue.kind !== "map" && /[가-힣]/u.test(clue.name) && !sharesBigram(clue.name, place.name)) return null;
