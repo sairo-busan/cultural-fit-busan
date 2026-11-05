@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  commentClues,
   detectProvider,
   googlePlaceName,
   isAllowedHost,
@@ -46,7 +47,7 @@ type ResolveResult = {
   thumbnail?: string;
   candidates: Candidate[];
   /** 후보를 어디서 얻었는지. 화면에 배지로 한 번 보여 준다 */
-  source?: "description" | "video";
+  source?: "description" | "comment" | "video";
   /** 영상을 읽었을 때만. 실험 기록용 — 과금 구조 검토에 쓴다 */
   scan?: { tokensIn: number; tokensOut: number; ms: number; fps: number; found: number };
   /** 후보가 비었을 때 원인. 화면에는 쓰지 않고 실험 기록용 */
@@ -84,12 +85,12 @@ export async function GET(request: NextRequest) {
     const videoId = result.provider === "youtube" ? youtubeVideoId(url) : null;
     result.url = videoId ? `https://www.youtube.com/watch?v=${videoId}` : url.href;
 
-    const { title, thumbnail, clues, seconds, reason } = await cluesFor(result.provider, url, html);
+    const { title, thumbnail, clues, seconds, from, reason } = await cluesFor(result.provider, url, html);
     result.title = title;
     result.thumbnail = thumbnail;
     result.reason = blocked ? "허용 밖 호스트로 이동해 중단" : reason;
     result.candidates = videoOnly ? [] : await toCandidates(clues);
-    if (result.candidates.length) result.source = "description";
+    if (result.candidates.length) result.source = from ?? "description";
 
     // 설명란에서 못 찾으면 영상 자체를 읽는다. 설명란이 비어 있는 쇼츠가 흔하다
     if (!result.candidates.length && videoId) {
@@ -127,6 +128,40 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(result);
+}
+
+/**
+ * 영상 주인이 쓴 댓글에서 장소 단서를 뽑는다. 설명란과 같은 규칙으로 읽는다.
+ * 유튜브 API 에 "고정됨" 표시가 없어 `relevance` 순 앞쪽 + 채널 본인 작성으로 좁힌다.
+ * 댓글을 막아둔 영상은 403 이라 조용히 빈 배열을 돌려준다.
+ */
+async function ownerCommentClues(videoId: string, channelId: string, key: string): Promise<LinkClue[]> {
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&order=relevance` +
+        `&maxResults=20&textFormat=plainText&videoId=${videoId}&key=${key}`,
+      { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
+    if (!res.ok) return [];
+
+    type Thread = {
+      snippet?: {
+        topLevelComment?: {
+          snippet?: { textOriginal?: string; authorChannelId?: { value?: string } };
+        };
+      };
+    };
+    const threads: Thread[] = (await res.json()).items ?? [];
+    const mine = threads
+      .map((t) => t.snippet?.topLevelComment?.snippet)
+      .filter((c) => c?.authorChannelId?.value === channelId)
+      .slice(0, 2); // 고정 댓글은 앞에 온다. 뒤쪽 자문자답까지 긁지 않는다
+
+    // 설명은 단서만 뽑고 버린다 — 댓글도 같다(저장하지 않음)
+    return mine.flatMap((c) => commentClues(c?.textOriginal ?? ""));
+  } catch {
+    return [];
+  }
 }
 
 /** 92 → "1:32" */
@@ -182,6 +217,8 @@ async function cluesFor(
   clues: LinkClue[];
   /** 영상 길이(초). 유튜브만. 영상 분석의 fps 와 길이 상한에 쓴다 */
   seconds?: number | null;
+  /** 단서를 어디서 얻었는지 — 설명란이 비면 고정 댓글을 본다 */
+  from?: "description" | "comment";
   reason?: string;
 }> {
   switch (provider) {
@@ -203,12 +240,18 @@ async function cluesFor(
       const item = (await res.json()).items?.[0];
       const snippet = item?.snippet;
       if (!snippet) return { title: null, clues: [], reason: "영상 없음" };
+
       // 설명은 단서만 뽑고 버린다(저장하지 않음)
+      const fromDescription = youtubeClues(`${snippet.description ?? ""}`);
+      // 요즘은 설명란 대신 고정 댓글에 장소를 적는 채널이 많다. 설명란이 빌 때만 본다(쿼터 1유닛)
+      const fromComment = fromDescription.length ? [] : await ownerCommentClues(id, snippet.channelId, key);
+
       return {
         title: snippet.title ?? null,
         thumbnail: snippet.thumbnails?.medium?.url ?? snippet.thumbnails?.default?.url,
         seconds: isoSeconds(item?.contentDetails?.duration),
-        clues: [...youtubeClues(`${snippet.description ?? ""}`), ...titleClues(snippet.title ?? "")],
+        from: fromComment.length ? "comment" : "description",
+        clues: [...fromDescription, ...fromComment, ...titleClues(snippet.title ?? "")],
       };
     }
     case "googlemap": {

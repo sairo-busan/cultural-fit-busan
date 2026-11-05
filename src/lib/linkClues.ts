@@ -212,6 +212,29 @@ function dedupe(clues: LinkClue[]): LinkClue[] {
   });
 }
 
+/**
+ * 고정 댓글에서 장소 단서를 꺼낸다.
+ *
+ * 설명란과 형식이 다르다 — 댓글은 `📍장소` 아래에 주소 · 운영시간 · 한줄평이 붙는
+ * 묶음이 반복된다. 설명란 쪽 "📍 아래 목록이 오면 머리줄" 규칙을 그대로 쓰면
+ * 장소 이름을 머리줄로 오해해 버리므로, 여기서는 `📍` 줄을 모두 장소로 본다.
+ */
+export function commentClues(text: string): LinkClue[] {
+  const clues: LinkClue[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const pin = /📍\s*(.+)/u.exec(line);
+    if (!pin) continue;
+    // "📍부산 남구 용호동 산197-5" 처럼 주소만 적힌 줄은 이름이 아니다
+    if (ADDRESS.test(pin[1])) continue;
+    const name = pinName(pin[1]);
+    if (name && !clues.some((c) => c.name === name)) {
+      clues.push({ name, evidence: `댓글 “${line}”`, kind: "pin" });
+    }
+  }
+  return clues.slice(0, 30);
+}
+
 /** 본문을 앞에서 `maxBytes` 까지만 읽고 나머지는 받지 않는다 */
 export async function readLimited(res: Response, maxBytes: number): Promise<string> {
   const reader = res.body?.getReader();

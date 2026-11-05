@@ -31,11 +31,14 @@ type Resolved = {
   thumbnail?: string;
   candidates: Candidate[];
   /** 후보를 어디서 얻었는지 — 설명란이 비면 영상을 읽는다 */
-  source?: "description" | "video";
+  source?: "description" | "comment" | "video";
   reason?: string;
 };
 
 type Picked = { label: string; placeId: string | null; kakaoId: string | null };
+
+/** 어디서 찾았는지 한 마디 — 설명란은 기본이라 말하지 않는다 */
+const SOURCE_LABEL = { description: "", comment: "고정 댓글에서 ", video: "영상을 보고 " } as const;
 
 const samePick = (a: Picked, b: Picked) => (a.kakaoId ?? a.label) === (b.kakaoId ?? b.label);
 
@@ -678,7 +681,7 @@ export function LinkSaveContent() {
           {error && <span className="text-caution">{error}</span>}
           {done &&
             (resolved.candidates.length
-              ? `${resolved.source === "video" ? "영상을 보고 " : ""}장소 후보 ${resolved.candidates.length}곳을 찾았어요`
+              ? `${SOURCE_LABEL[resolved.source ?? "description"]}장소 후보 ${resolved.candidates.length}곳을 찾았어요`
               : "자동으로 찾지 못했어요. 이름으로 찾아볼 수 있어요")}
         </p>
 
