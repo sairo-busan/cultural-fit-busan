@@ -9,7 +9,7 @@ export type LinkProvider = "youtube" | "kakaomap" | "navermap" | "googlemap" | "
  * `kind` 로 믿을 만한 정도가 갈린다 — 작성자가 장소로 적은 `pin` · 지도 `map` 이 가장 높고,
  * 음식 이름이 섞이는 `title` · `tag` 가 가장 낮다.
  */
-export type LinkClue = { name: string; evidence: string; kind: "pin" | "stamp" | "tag" | "title" | "map" };
+export type LinkClue = { name: string; evidence: string; kind: "pin" | "stamp" | "tag" | "title" | "map" | "video" };
 
 /** 단축 링크 · 최종 목적지 모두 이 호스트 안에서만 따라간다 */
 const PROVIDER_HOSTS: Record<Exclude<LinkProvider, "other">, string[]> = {
