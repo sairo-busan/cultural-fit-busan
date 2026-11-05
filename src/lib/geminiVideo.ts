@@ -26,7 +26,7 @@ export type VideoScan = {
   region: string;
   places: VideoPlace[];
   /** 실험 기록용 — 과금 구조 검토에 쓴다 */
-  usage: { tokensIn: number; tokensOut: number; ms: number; fps: number };
+  usage: { tokensIn: number; tokensOut: number; ms: number; fps: number; found: number };
 };
 
 const SCHEMA = {
@@ -65,6 +65,28 @@ const PROMPT = `이 영상에 실제로 등장하는 장소를 추출해라.
 
 type RawPlace = VideoPlace & { kind: string };
 
+/** 쿼터(429)·과부하(503)는 잠깐 뒤 풀린다. 그 외 상태는 다시 보내도 같다 */
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const MAX_ATTEMPTS = 3;
+
+async function post(body: unknown, key: string): Promise<Response> {
+  let res!: Response;
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(body),
+        cache: "no-store",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+    if (res.ok || !RETRYABLE.has(res.status) || attempt >= MAX_ATTEMPTS) return res;
+    await new Promise((r) => setTimeout(r, 2000 * attempt));
+  }
+}
+
 /**
  * 영상에서 장소 이름을 뽑는다. 키가 없거나 너무 긴 영상이면 `null`.
  * 던지지 않는다 — 폴백 경로라 실패해도 설명란 결과를 그대로 쓰면 된다.
@@ -99,16 +121,7 @@ export async function scanVideo(videoId: string, seconds: number | null): Promis
 
   const started = Date.now();
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify(body),
-        cache: "no-store",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      },
-    );
+    const res = await post(body, key);
     if (!res.ok) {
       console.error("[geminiVideo]", res.status);
       return null;
@@ -120,13 +133,16 @@ export async function scanVideo(videoId: string, seconds: number | null): Promis
       .join("");
     const parsed = JSON.parse(text) as { region?: string; places?: RawPlace[] };
 
+    // 축제 · 경로는 장소 한 곳으로 안 떨어진다. 지금은 고정 장소만 쓴다
+    const places = (parsed.places ?? [])
+      .filter((p) => p.kind === "place" && p.name)
+      .map(({ name, startSec, evidence }) => ({ name, startSec, evidence }));
+
     return {
       region: parsed.region ?? "",
-      // 축제 · 경로는 장소 한 곳으로 안 떨어진다. 지금은 고정 장소만 쓴다
-      places: (parsed.places ?? [])
-        .filter((p) => p.kind === "place" && p.name)
-        .map(({ name, startSec, evidence }) => ({ name, startSec, evidence })),
+      places,
       usage: {
+        found: places.length,
         tokensIn: json.usageMetadata?.promptTokenCount ?? 0,
         tokensOut:
           (json.usageMetadata?.candidatesTokenCount ?? 0) + (json.usageMetadata?.thoughtsTokenCount ?? 0),

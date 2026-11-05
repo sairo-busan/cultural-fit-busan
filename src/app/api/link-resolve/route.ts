@@ -48,7 +48,7 @@ type ResolveResult = {
   /** 후보를 어디서 얻었는지. 화면에 배지로 한 번 보여 준다 */
   source?: "description" | "video";
   /** 영상을 읽었을 때만. 실험 기록용 — 과금 구조 검토에 쓴다 */
-  scan?: { tokensIn: number; tokensOut: number; ms: number; fps: number };
+  scan?: { tokensIn: number; tokensOut: number; ms: number; fps: number; found: number };
   /** 후보가 비었을 때 원인. 화면에는 쓰지 않고 실험 기록용 */
   reason?: string;
 };
@@ -106,9 +106,14 @@ export async function GET(request: NextRequest) {
         if (result.candidates.length) {
           result.source = "video";
           result.reason = undefined;
+        } else if (scan.places.length) {
+          // 영상에서는 찾았는데 카카오에서 부산 장소로 안 붙는다 — 대개 부산 밖 영상이다
+          result.reason = `영상에서 ${scan.places.length}곳을 찾았지만 부산 장소가 아님`;
         }
       } else if (seconds != null && seconds > VIDEO_SCAN_MAX_SECONDS) {
         result.reason = "영상이 길어 자동 인식을 건너뜀";
+      } else {
+        result.reason = "영상 분석 실패";
       }
     }
 
