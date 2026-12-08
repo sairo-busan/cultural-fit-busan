@@ -17,6 +17,7 @@
 | Status | In Progress |
 | Screen | 홈 · 링크 추가 · 저장 (12/7 개발 범위) |
 | Branch | `chore/design-tokens-v3` (`origin/main` 기준) |
+| Figma | [SAIRO Design System v3](https://www.figma.com/design/Y3owAGtHHkdQtd28EfaOTh) |
 | Related | [FE-CHORE-001](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-001_design_system_v1.md) (DS v1) · [FE-CHORE-002](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-002_design_tokens_v2.md) (토큰 v2) · [FE-CHORE-003](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-003_brand_color_tokens.md) (브랜드 색) |
 
 ---
@@ -168,7 +169,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | r-lg | 12 | 입력창 · 큰 썸네일 · 히어로 | 12 · 12곳, 10 · 14곳 |
 | r-xl | 16 | 아이콘 타일 · 코스 카드 | 16 · 57곳 |
 | r-2xl | 20 | 큐레이션 카드 · 바텀시트 위쪽 | 20 · 12곳, 시트 위쪽 16 · 20 |
-| r-full | 9999 | 칩 · 드롭다운 · 사진 위 배지 | 알약형 280곳 |
+| r-full | 9999 | 칩 · 드롭다운 | 알약형 280곳 |
 
 간격 — v2 7단(4 · 8 · 12 · 16 · 24 · 32 · 48)은 그대로 두고 2와 20을 추가한다
 
@@ -203,7 +204,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | 배지 (못 누름) | 17 · 11 Bold · 알약형, 사진 위 16 · 10 Bold | 기본 20 · caption-sm 11/15 Medium · 좌우 6 · `r-sm` 4. 큰 배지 24 · caption 12/16 Medium · 좌우 8 · 아이콘 12. 면 `surface` · 글자 `sub-on-surface`, 사진 위는 흰 면 · 잉크 글자 · 카드당 2개까지 | 아래 배지 표 |
 | 상황 안내 (비 등) | 파랑 칩 | 상자 없이 선 아이콘 16 + label 14/20 Medium · `sub-on-surface` | — |
 | 버튼 | 48 r8 15 Medium · 52 r8 15 Bold · 46 r12 14 Medium | 한 크기: 48 · `r-lg` 12 · body 16/24 Medium. 주 버튼 잉크 채움 · 흰 글자, 보조 버튼 흰 면 · `sub` 테두리 | Montage large 48 · 모서리 14 · 15 Bold · SEED large 52 · 모서리 12 · Bold |
-| 하단 메뉴 | 58 · 아이콘 18 · 12 Bold / Regular | 56 (시스템 내비게이션 영역 제외) · 아이콘 24 · 아이콘과 라벨 사이 2 · caption 12/16 Medium · 위 `hair` 선. 지금 화면은 잉크 · 선 굵기 2.2, 나머지는 `sub` · 1.7 | Montage 56 · 아이콘 24 · 라벨 11 Medium, 상태는 색으로만 |
+| 하단 메뉴 | 58 · 아이콘 18 · 12 Bold / Regular | 56 (시스템 내비게이션 영역 제외) · 아이콘 24 · 아이콘과 라벨 사이 2 · caption 12/16 Medium · 위 `hair` 선. 지금 화면은 아이콘을 잉크로 채움, 나머지는 `sub` 선 1.7 | Montage 56 · 아이콘 24 · 라벨 11 Medium, 상태는 색으로만 |
 | 상단 탭 | 47 · 16 Medium · 색으로만 구분 | 48 · body 16 Medium · 좌우 20 · 탭 사이 20. 지금 탭은 잉크 글자 + 아래 잉크 선 2, 나머지 `sub` | Montage 탭 같은 굵기 · 아래 선 2 |
 | 카테고리 바 | 타일 56 · 모서리 16 · 아이콘 28 · 12 Medium · 사이 8 | 그대로. 타일과 글자가 누르는 영역 하나 | — |
 | 카드 | 큐레이션 카드 모서리 20 · 사진 8 | 그대로 (`r-2xl` · `r-md`) | — |
@@ -215,6 +216,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 - 칩은 보이는 높이 32에 칩 사이 8을 두어 [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) 24를 넘는다
 - 비 안내는 그날 갈 곳을 바꾸는 정보라 배지(12)보다 큰 14 줄글로 둔다
 - 하단 메뉴 · 상단 탭은 상태에 따라 굵기를 바꾸지 않는다. 굵기가 바뀌면 글자 폭이 흔들린다
+- 하단 메뉴 지금 화면은 아이콘을 채워 색과 모양 둘 다로 구분한다. 선 굵기(2.2 / 1.7)만으로는 차이가 작다. 채운 모양은 lucide에 없어 아이콘마다 그린다. 대안: 선 굵기만(12/7 피그마)
 - 다국어 긴 문구 · 글자 200% 확대 · 눌림 · 포커스 · 비활성 상태는 `DESIGN.md`와 Verification에서 다룬다
 
 배지 레퍼런스
@@ -250,7 +252,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | 칩 | 30 · 13 Regular | 32 · 13 Medium | 수정 |
 | 배지 | 알약형 · Bold · 16 / 17 | 둥근 사각형 4 · Medium · 20 / 24 | 수정 |
 | 버튼 | 3종 (48 · 52 · 46) | 48 · 모서리 12 · 16 Medium 하나, 보조 버튼 `sub` 테두리 | 수정 |
-| 하단 메뉴 | 58 · 아이콘 18 · 홈만 Bold | 56 · 아이콘 24 · 굵기 같게 | 수정 |
+| 하단 메뉴 | 58 · 아이콘 18 · 홈만 Bold | 56 · 아이콘 24 · 굵기 같게 · 지금 화면 아이콘 채움 | 수정 |
 | 상단 탭 | 47 · 색으로만 구분 | 48 · 지금 탭 아래 선 2 | 수정 |
 
 ---
@@ -266,7 +268,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 ### 제외
 
 - 기존 화면 치환 — 12/7 개발 범위 화면은 처음부터 v3 토큰으로 만든다
-- 피그마 규칙 페이지 — 코드 확정 뒤
+- 피그마 Component 페이지 — 코드 확정 뒤 (Foundation은 지금)
 
 ---
 
