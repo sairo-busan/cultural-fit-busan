@@ -48,8 +48,8 @@
 
 | 레퍼런스 | 본 곳 |
 |---|---|
-| 당근 SEED | [Badge](https://seed-design.io/react/components/badge) |
-| 원티드 Montage | [Content badge](https://montage.wanted.co.kr/docs/components/contents/content-badge/design) · [시맨틱 색](https://montage.wanted.co.kr/docs/foundations/base-material/colors/semantic) · [Typography](https://montage.wanted.co.kr/docs/foundations/base-material/typography) |
+| 당근 SEED | [Badge](https://seed-design.io/react/components/badge) · 칩 · 버튼 · 선 색 [원본 yaml](https://github.com/daangn/seed-design/tree/dev/packages/rootage) |
+| 원티드 Montage | [Content badge](https://montage.wanted.co.kr/docs/components/contents/content-badge/design) · [시맨틱 색](https://montage.wanted.co.kr/docs/foundations/base-material/colors/semantic) · [Typography](https://montage.wanted.co.kr/docs/foundations/base-material/typography) · 칩 · 버튼 · 하단 메뉴 · 탭 [원본 style.ts](https://github.com/wanteddev/montage-web/tree/main/packages/core/src/components) |
 | Radix Themes | [Badge](https://www.radix-ui.com/themes/docs/components/badge) |
 | Vercel Geist | [Badge](https://vercel.com/geist/badge) |
 | 런핏 | 피그마 `C2tWlEKZK9IebEHXmOv47m` 「목업 v1.3.」 컬러/폰트 · Chip/badge/Tag 섹션 |
@@ -99,7 +99,7 @@ v2 토큰을 그대로 쓴다. 피그마의 토큰 밖 색만 아래처럼 정�
 
 | 쓰인 곳 | 피그마 | 결정 | 근거 |
 |---|---|---|---|
-| 「지금 부산 비 · 오후 6시까지」 칩 | 파랑 계열 | 면 `surface` · 글자 `sub-on-surface`(9.68), ☂는 선 아이콘 | 이용법 배지와 같은 처리. 레퍼런스도 정보 배지는 중립색 옅은 단계를 쓴다 |
+| 「지금 부산 비 · 오후 6시까지」 칩 | 파랑 계열 | 상자 없이 선 아이콘 + 글자 `sub-on-surface`(흰 바탕 10.74). 모양은 Step 4 상황 안내 | 이용법 배지와 같은 처리. 레퍼런스도 정보 배지는 중립색 옅은 단계를 쓴다 |
 | 「● 영업 중」 점 | 초록 계열 | 점을 빼고 「영업 중」을 `sub`로. 색은 예외 상태(마감 임박 `caution` · 영업 종료 `danger`)에만 | 영업 중은 평소 상태라 강조하지 않는다. 있는 두 색으로 예외만 드러낸다 |
 
 ### Step 2 — 글자
@@ -195,9 +195,29 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 
 ### Step 4 — 컴포넌트 규칙 (문서만)
 
-(작업 전) 하단 메뉴 · 카테고리 바 · 칩 · 배지 · 버튼 · 카드
+(확정 · 유나 설명 대기)
 
-배지 후보 — Step 2 · 3 토큰이 정해진 뒤 확정한다
+| 컴포넌트 | 피그마 지금 | v3 | 레퍼런스 |
+|---|---|---|---|
+| 칩 (누를 수 있음) | 30 · 13 Regular · 알약형 | 32 · label-sm 13/18 Medium · 좌우 12 · 알약형 · 칩 사이 · 줄 사이 8. 기본 흰 면 + `line` 테두리, 고르면 잉크 채움 · 흰 글자 | SEED 32 · 36 · 40, 14 Medium, 알약형 · Montage 24~40, 11~14 Medium, 모서리 8~12 |
+| 배지 (못 누름) | 17 · 11 Bold · 알약형, 사진 위 16 · 10 Bold | 기본 20 · caption-sm 11/15 Medium · 좌우 6 · `r-sm` 4. 큰 배지 24 · caption 12/16 Medium · 좌우 8 · 아이콘 12. 면 `surface` · 글자 `sub-on-surface`, 사진 위는 흰 면 · 잉크 글자 · 카드당 2개까지 | 아래 배지 표 |
+| 상황 안내 (비 등) | 파랑 칩 | 상자 없이 선 아이콘 16 + label 14/20 Medium · `sub-on-surface` | — |
+| 버튼 | 48 r8 15 Medium · 52 r8 15 Bold · 46 r12 14 Medium | 한 크기: 48 · `r-lg` 12 · body 16/24 Medium. 주 버튼 잉크 채움 · 흰 글자, 보조 버튼 흰 면 · `sub` 테두리 | Montage large 48 · 모서리 14 · 15 Bold · SEED large 52 · 모서리 12 · Bold |
+| 하단 메뉴 | 58 · 아이콘 18 · 12 Bold / Regular | 56 (시스템 내비게이션 영역 제외) · 아이콘 24 · 아이콘과 라벨 사이 2 · caption 12/16 Medium · 위 `hair` 선. 지금 화면은 잉크 · 선 굵기 2.2, 나머지는 `sub` · 1.7 | Montage 56 · 아이콘 24 · 라벨 11 Medium, 상태는 색으로만 |
+| 상단 탭 | 47 · 16 Medium · 색으로만 구분 | 48 · body 16 Medium · 좌우 20 · 탭 사이 20. 지금 탭은 잉크 글자 + 아래 잉크 선 2, 나머지 `sub` | Montage 탭 같은 굵기 · 아래 선 2 |
+| 카테고리 바 | 타일 56 · 모서리 16 · 아이콘 28 · 12 Medium · 사이 8 | 그대로. 타일과 글자가 누르는 영역 하나 | — |
+| 카드 | 큐레이션 카드 모서리 20 · 사진 8 | 그대로 (`r-2xl` · `r-md`) | — |
+
+- 배지는 둥근 사각형이다. 레퍼런스 다수(SEED · Radix · Montage · 쏘카 · 런핏)가 둥근 사각형이고, 이 앱에서는 알약형 칩과 모양으로 구분된다. 알약형이 누를 수 있다는 뜻인 보편 규칙은 없다. 대안: 알약형 Bold(토스)
+- 버튼 글자는 Medium(Step 2). 대안: Bold(SEED · Montage)
+- 테두리는 역할로 나눈다. 보조 버튼은 홀로 놓이는 동작이라 테두리가 누를 수 있다는 단서다 → `sub`(4.98, 1.4.11 충족). 칩은 고르지 않아도 글자와 배치(여러 개가 한 줄로 놓인 묶음)로 칩인 줄 알 수 있고, 고르면 잉크로 채워진다 → `line`(1.41). SEED는 칩 · 아웃라인 버튼 모두 옅은 선(`stroke.neutral-weak`, 흰 바탕 #DCDEE3 · 1.35)이다
+- 꼭 필요한 경계(누를 수 있다는 단서 · 상태 표시)는 `sub`를 쓴다. 새 경계 색은 그 색만 맡는 역할이 생길 때 흰 바탕 · `surface` 둘 다 3:1을 확인하고 피그마와 코드에 함께 넣는다
+- 칩은 보이는 높이 32에 칩 사이 8을 두어 [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) 24를 넘는다
+- 비 안내는 그날 갈 곳을 바꾸는 정보라 배지(12)보다 큰 14 줄글로 둔다
+- 하단 메뉴 · 상단 탭은 상태에 따라 굵기를 바꾸지 않는다. 굵기가 바뀌면 글자 폭이 흔들린다
+- 다국어 긴 문구 · 글자 200% 확대 · 눌림 · 포커스 · 비활성 상태는 `DESIGN.md`와 Verification에서 다룬다
+
+배지 레퍼런스
 
 | | 높이 | 글자 | 굵기 | 좌우 여백 | 모서리 |
 |---|---|---|---|---|---|
@@ -209,10 +229,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | 런핏 | 20 · 24 · 28 | 10 · 12 · 14 | Medium | 4~8 | 4 · 6 · 8 |
 | 토스 | 21 · 24 · 26 · 29 | 10/15 · 12/18 · 13 · 14 | 10은 SemiBold, 나머지 Bold (옅은 · 진한 같음) | 7 · 8 | 알약형 |
 | 쏘카 Tag | 24~28 | 10/16 · 12/18 · 13/20 | Regular (12만 Medium), 굵게 옵션은 SemiBold | 8 | 6 |
-| **후보** | 20 | 11/15 | Medium | 6 | 4 |
-
-- 피그마는 누를 수 있는 칩이 알약형이다. 배지를 둥근 사각형으로 두면 칩과 구분된다(Montage는 배지를 버튼 · 칩과 구분하라고 안내한다)
-- [결정 필요] 지금 피그마 값(알약형 · Bold)은 토스와 같은 방식이다. 레퍼런스는 Medium · 둥근 사각형(SEED · Radix · Montage · 쏘카 · 런핏)이 많고, 알약형은 토스(Bold) · Geist(Medium)다. Step 4에서 칩 · 버튼과 함께 정한다
+| **v3** | 20 · 24 | 11/15 · 12/16 | Medium | 6 · 8 | 4 |
 
 ### 유나에게 설명할 것
 
@@ -224,12 +241,17 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | 글자 크기 | 13종 | 8단 (19 · 18 → 20, 15 → 16, 10 → 11) | 수정 |
 | 헤더 「SAIRO」 | 19 글자 | 로고로 분리 | 수정 |
 | 이용법 배지 | 클레이 글자 · 💡 | `surface` · `sub-on-surface`, 아이콘 없음 | 수정 |
-| 비 오는 날 칩 | 파랑 | `surface` · `sub-on-surface` + 선 아이콘 | 수정 |
+| 비 오는 날 칩 | 파랑 칩 | 상자 없이 선 아이콘 + 14 줄글 `sub-on-surface` | 수정 |
 | 영업 중 | 초록 점 | 점 없이 `sub` 글자 | 수정 |
 | 보조 글자 #9EA3AB · #C4C6CA | 대비 미달 | `sub` | 수정 |
 | 모서리 | 9종 | 6단 (10 → 12, 시트 위쪽 → 20) | 수정 |
 | 간격 | 2 ~ 36 여러 값 | 4의 배수 + 2 · 20 | 수정 |
 | 화면 폭 | 392 | 392 유지, 360 확인 | 그대로 |
+| 칩 | 30 · 13 Regular | 32 · 13 Medium | 수정 |
+| 배지 | 알약형 · Bold · 16 / 17 | 둥근 사각형 4 · Medium · 20 / 24 | 수정 |
+| 버튼 | 3종 (48 · 52 · 46) | 48 · 모서리 12 · 16 Medium 하나, 보조 버튼 `sub` 테두리 | 수정 |
+| 하단 메뉴 | 58 · 아이콘 18 · 홈만 Bold | 56 · 아이콘 24 · 굵기 같게 | 수정 |
+| 상단 탭 | 47 · 색으로만 구분 | 48 · 지금 탭 아래 선 2 | 수정 |
 
 ---
 
@@ -239,6 +261,7 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 
 1. `src/app/globals.css` — 토큰 v3 (색 정리 · 글자 단계 · 모서리)
 2. `docs/design/DESIGN.md` — 위 결정과 컴포넌트 규칙. 에린 · 유나 · AI가 같이 읽는 문서
+3. `DESIGN.md` 문구 절 — [토스 UX 라이팅 원칙](https://github.com/toss/apps-in-toss-harness/blob/main/packages/agent-plugin/shared/skills/ux-writing/SKILL.md)(BSD-3) 요약. SAIRO 예외: 고유명사 원어 병기는 언어 섞기에서 뺀다 · 영문 문구에도 같은 원칙
 
 ### 제외
 
