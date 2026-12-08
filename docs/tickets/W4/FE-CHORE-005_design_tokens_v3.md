@@ -1,0 +1,156 @@
+# FE-CHORE-005: 디자인 토큰 v3 — 12/7 피그마 화면 기준
+
+```
+토큰 v2(FE-CHORE-002 · 003) 위에 12/7 피그마 화면 값을 맞춘다 — 에린 · 소피가 같은 규칙으로 화면을 만든다
+```
+
+---
+
+## Metadata
+
+| Key | Value |
+|-----|-------|
+| Prefix | FE |
+| Type | CHORE |
+| Severity | Medium |
+| Layer | Style |
+| Status | In Progress |
+| Screen | 홈 · 링크 추가 · 저장 (12/7 개발 범위) |
+| Branch | `chore/design-tokens-v3` (`origin/main` 기준) |
+| Related | [FE-CHORE-001](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-001_design_system_v1.md) (DS v1) · [FE-CHORE-002](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-002_design_tokens_v2.md) (토큰 v2) · [FE-CHORE-003](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-003_brand_color_tokens.md) (브랜드 색) |
+
+---
+
+## Problem
+
+- **색**: 피그마 화면은 v2 토큰 값을 쓰지만, 토큰 밖 색 4개(#9EA3AB · #C4C6CA · #A06A48 · #F6EFE6)가 있고 그중 3곳이 WCAG AA 대비 미달이다
+- **글자**: 코드는 Pretendard 6단(12 · 14 · 17 · 19 · 24 · 30), 피그마는 Noto Sans KR 12종(10~22 · 40)이다. 겹치는 크기가 12 · 14뿐이다
+- **모서리**: 토큰이 없다. 피그마는 알약 · 3 · 4 · 8 · 9 · 10 · 12 · 16 · 20이 섞여 있다
+- **컴포넌트**: 같은 역할의 칩이 높이 26 · 28 · 30 · 33으로 나뉘고, 주 버튼 표본 3개가 모서리 · 글자가 모두 다르다
+
+---
+
+## Context
+
+### 값의 출처
+
+- 버전: v1([FE-CHORE-001](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-001_design_system_v1.md), 9/3)은 피그마 DS v1 기준이며 코드에 전면 적용되지 않았다. 지금 코드는 v2([FE-CHORE-002](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-002_design_tokens_v2.md), 9/13) + 브랜드 색 보완([FE-CHORE-003](https://github.com/sairo-busan/cultural-fit-busan/blob/main/docs/tickets/W1/FE-CHORE-003_brand_color_tokens.md), 9/17)이고, v3는 그 위에 12/7 피그마 값을 맞춘다
+
+| 우선 | 출처 | 쓰는 범위 |
+|---|---|---|
+| 1 | 피그마 「소피 작업 (12.01)」 섹션 화면 12개 실측 (`336:7655`) | 모든 값 |
+| 2 | 피그마 「유나 수정본 (12.07)」 캡처 3장 (`431:2`) | 1에 없는 요소. 이미지라 크기는 눈으로 맞춤 |
+| 3 | 토큰 v2 (`globals.css`) | 1 · 2에 없는 상태(눌림 · 포커스) |
+
+### 레퍼런스
+
+피그마 값을 정하는 근거로, 색만이 아니라 단계 구성 · 변형 · 글자 · 크기 · 여백 · 모서리 · 아이콘 유무를 같이 본다. 피그마 값이 레퍼런스 공통과 다르면 그 차이를 결정 표에 적는다.
+
+| 레퍼런스 | 본 곳 |
+|---|---|
+| 당근 SEED | [Badge](https://seed-design.io/react/components/badge) |
+| 원티드 Montage | [Content badge](https://montage.wanted.co.kr/docs/components/contents/content-badge/design) · [시맨틱 색](https://montage.wanted.co.kr/docs/foundations/base-material/colors/semantic) · [Typography](https://montage.wanted.co.kr/docs/foundations/base-material/typography) |
+| Radix Themes | [Badge](https://www.radix-ui.com/themes/docs/components/badge) |
+| Vercel Geist | [Badge](https://vercel.com/geist/badge) |
+| 런핏 | 피그마 `C2tWlEKZK9IebEHXmOv47m` 「목업 v1.3.」 컬러/폰트 · Chip/badge/Tag 섹션 |
+| 토스 TDS Mobile | [Badge](https://tossmini-docs.toss.im/tds-mobile/components/badge/) |
+| 쏘카 FRAME 2.0 | [Tag](https://socarframe.socar.kr/development/components/Tag) |
+
+[디자인 시스템 모아보기](https://brunch.co.kr/@onbeak/7) 글의 나머지 링크는 아래 이유로 배지 비교에서 뺀다.
+
+| 레퍼런스 | 이유 |
+|---|---|
+| LINE · Material 3 · 쏘카 Badge | 배지가 알림 표시(N · 점 · 숫자)용이라 정보 라벨과 역할이 다르다 |
+| Brainly PENCIL [Label](https://design.brainly.com/8adfd5f36/p/75770e-label) | 변형(solid · light · transparent)과 크기 2단만 글로 있고 값은 그림에만 있다 |
+| Apple HIG · Spotify · Design Systems For Figma | 배지 페이지가 없거나 링크가 열리지 않는다 |
+
+- 값은 가장 많이 쓰는 값으로 정하고, 가까운 값은 그쪽으로 합친다
+- 대비 기준: [WCAG 2.2 · 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) 글자 4.5:1(큰 글자 3:1) · [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) 글자 외 3:1. 반올림하지 않는다
+- 터치: [Android 접근성 가이드](https://developer.android.com/guide/topics/ui/accessibility/apps) 48×48dp. 보이는 크기는 작아도 되고 여백이 터치 영역에 포함된다
+- 간격: [Android Grids and units](https://developer.android.com/design/ui/mobile/guides/layout-and-content/grids-and-units) 레이아웃 8dp · 작은 요소 4dp
+
+---
+
+## 결정
+
+### Step 1 — 색
+
+v2 토큰을 그대로 쓴다. 피그마의 토큰 밖 색만 아래처럼 정리한다.
+
+| 피그마 값 | 쓰인 곳 | 대비 | 결정 |
+|---|---|---|---|
+| #9EA3AB | 「오늘 11:00 기준」· 순위 숫자 · 「준비 중」 | 2.54 | 정보 글자는 `sub`(#6B7078, 4.98)로. 「준비 중」 도시처럼 누를 수 없는 항목만 예외 |
+| #C4C6CA | 칩 안 개수 「12」 | 1.71 | `sub`로 |
+| #6B7078 on #F2F3F5 | 카드 면 위 보조 글자 | 4.49 | 면 위에서는 `sub-on-surface`(#3A3E45, 9.68). v2에 이미 있는 규칙 |
+| #A06A48 on #F6EFE6 | 「💡 이용법」 배지 (11 Bold) | 3.96 | 새 색을 두지 않고 기존 토큰으로: 면 `surface`(#F2F3F5) · 글자 `sub-on-surface`(#3A3E45), 9.68 |
+
+대안 (클레이 계열을 남길 때)
+
+| 안 | 글자 | 면 | 대비 |
+|---|---|---|---|
+| A. 클레이를 한 단 어둡게 | #8A5A3C | #F6EFE6 | 5.10 |
+| B. 기존 `caution` 재사용 | #8A6320 | #F6EFE6 | 4.74 |
+
+- 배지의 💡는 빼고 글자만 둔다
+- 레퍼런스 배지도 별도 색 없이 기존 중립색의 옅은 단계를 쓴다. SEED 옅은 중립 배지(#F3F4F5 / #555D6D)가 같은 구성이다
+- 칩 테두리 #D8D9DC(1.41)는 칩 안 글자로 칩을 알아볼 수 있어 1.4.11 대상이 아니다. 고른 칩은 잉크 채움이라 상태 구분도 충분하다
+
+[결정 필요] 유나 수정본에만 있는 색
+
+| 쓰인 곳 | 색 | 질문 |
+|---|---|---|
+| 「지금 부산 비 · 오후 6시까지」 칩 | 파랑 계열 | 정보색 토큰을 새로 둘지 |
+| 「● 영업 중」 점 | 초록 계열 | 상태색 토큰을 새로 둘지 |
+
+### Step 2 — 글자
+
+(작업 전)
+
+### Step 3 — 모서리 · 간격
+
+(작업 전)
+
+### Step 4 — 컴포넌트 규칙 (문서만)
+
+(작업 전) 하단 메뉴 · 카테고리 바 · 칩 · 배지 · 버튼 · 카드
+
+배지 후보 — Step 2 · 3 토큰이 정해진 뒤 확정한다
+
+| | 높이 | 글자 | 굵기 | 좌우 여백 | 모서리 |
+|---|---|---|---|---|---|
+| 피그마 | 17 | 11/13 | Bold | 8 | 알약형 |
+| SEED | 20 · 24 | 11/15 · 12/16 | 옅은 Medium, 진한 Bold | 6 · 8 | 4 · 6 |
+| Radix | 20 · 24 · 28 | 12/16 · 12/16 · 14/20 | Medium | 6 · 8 · 10 | 3 · 4 |
+| Geist | 24 | 12/24 | Medium | 12 | 알약형 |
+| Montage | 20 · 24 · 28 | (문서 그림에만 있음) | Medium으로 보임 | (확인 못 함) | 둥근 사각형 |
+| 런핏 | 20 · 24 · 28 | 10 · 12 · 14 | Medium | 4~8 | 4 · 6 · 8 |
+| 토스 | 21 · 24 · 26 · 29 | 10/15 · 12/18 · 13 · 14 | 10은 SemiBold, 나머지 Bold (옅은 · 진한 같음) | 7 · 8 | 알약형 |
+| 쏘카 Tag | 24~28 | 10/16 · 12/18 · 13/20 | Regular (12만 Medium), 굵게 옵션은 SemiBold | 8 | 6 |
+| **후보** | 20 | 11/15 | Medium | 6 | 4 |
+
+- 피그마는 누를 수 있는 칩이 알약형이다. 배지를 둥근 사각형으로 두면 칩과 구분된다(Montage는 배지를 버튼 · 칩과 구분하라고 안내한다)
+- [결정 필요] 지금 피그마 값(알약형 · Bold)은 토스와 같은 방식이다. 레퍼런스는 Medium · 둥근 사각형(SEED · Radix · Montage · 쏘카 · 런핏)이 많고, 알약형은 토스(Bold) · Geist(Medium)다. 유나와 고른다
+
+---
+
+## Scope
+
+### 포함
+
+1. `src/app/globals.css` — 토큰 v3 (색 정리 · 글자 단계 · 모서리)
+2. `docs/design/DESIGN.md` — 위 결정과 컴포넌트 규칙. 에린 · 유나 · AI가 같이 읽는 문서
+
+### 제외
+
+- 기존 화면 치환 — 12/7 개발 범위 화면은 처음부터 v3 토큰으로 만든다
+- 피그마 규칙 페이지 — 코드 확정 뒤
+
+---
+
+## Verification
+
+| 항목 | 결과 |
+|---|---|
+| 대비 재계산 (WCAG 공식) | (대기) |
+| `tsc --noEmit` · `npm run build` | (대기) |
+| 유나 확인 | (대기) |
