@@ -40,6 +40,10 @@
   /* 여백 4/8 리듬 */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px;
+  --s0-5: 2px; /* v3 — 배지 · 칩 안쪽, 아이콘과 글자 사이만 */
+
+  /* 모서리 v3 — rounded-(--r-lg) 로 쓴다. Tailwind 기본 rounded-lg(8) 와 값이 달라 테마에 넣지 않는다 */
+  --r-sm: 4px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-2xl: 20px; --r-full: 9999px;
 
   /* 아이콘 · 터치 */
   --icon: 20px; --tap: 48px;
@@ -105,6 +109,19 @@
   --color-gray-200: var(--ds-gray-200);
   --color-ds-surface: var(--ds-surface);
   --color-ds-error: var(--ds-error);
+}
+
+/* 글자 v3 — text-title-1 처럼 크기와 행간을 한 클래스로. v2 --t-* 는 그대로 둔다 */
+@theme {
+  --text-display: 40px;    --text-display--line-height: 48px;
+  --text-title-1: 28px;    --text-title-1--line-height: 38px;
+  --text-title-2: 22px;    --text-title-2--line-height: 30px;
+  --text-title-3: 20px;    --text-title-3--line-height: 28px;
+  --text-body: 16px;       --text-body--line-height: 24px;
+  --text-label: 14px;      --text-label--line-height: 20px;
+  --text-label-sm: 13px;   --text-label-sm--line-height: 18px;
+  --text-caption: 12px;    --text-caption--line-height: 16px;
+  --text-caption-sm: 11px; --text-caption-sm--line-height: 15px;
 }
 
 body {
