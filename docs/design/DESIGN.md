@@ -126,7 +126,7 @@
 | 칩 (누를 수 있음) | 32 · `text-label-sm` Medium · 좌우 12 · `--r-full` · 칩 사이 · 줄 사이 8. 흰 면 + `line` 테두리, 고르면 잉크 채움 · 흰 글자 |
 | 배지 (못 누름) | 20 · `text-caption-sm` Medium · 좌우 6 · `--r-sm`. 큰 배지 24 · `text-caption` Medium · 좌우 8 · 아이콘 12. 면 `surface` · 글자 `sub-on-surface`. 사진 위는 흰 면 · 잉크 글자 · 카드당 2개까지 |
 | 상황 안내 (비 등) | 상자 없이 선 아이콘 16 + `text-label` Medium · `sub-on-surface` |
-| 버튼 | 한 크기: 48 · `--r-lg` · `text-body` Medium. 주 버튼 잉크 채움 · 흰 글자, 보조 버튼 흰 면 · `sub` 테두리 |
+| 버튼 | 한 크기: 48 · `--r-lg` · `text-body` Medium. 주 버튼 잉크 채움 · 흰 글자, 보조 버튼 흰 면 · `sub` 테두리, 글자 버튼 테두리 · 면 없음 · `sub` 글자 · 눌리면 `surface` (이탈 · 미루기 · 취소) |
 | 하단 메뉴 | 5칸: 홈 · 지도 · 링크 추가 · 저장 · 내 정보. 56 · 아이콘 24 · 아이콘과 라벨 사이 2 · `text-caption` Medium · 위 `hair` 선. 지금 화면은 아이콘 잉크 채움 · 잉크 글자, 나머지는 `sub` 선 1.7. 가운데 링크 추가는 잉크 원 32 + 흰 + 아이콘 20 · 글자 없음(`aria-label` 「링크 추가」) · 선택 상태 없음 · 누르는 영역은 칸 전체 |
 | 상단 탭 | 48 · `text-body` Medium · 좌우 20 · 탭 사이 20. 지금 탭은 잉크 글자 + 아래 잉크 선 2, 나머지 `sub` |
 | 카테고리 바 | 타일 56 · `--r-xl` · 아이콘 28 · `text-caption` Medium · 사이 8. 타일과 글자가 누르는 영역 하나 |
@@ -150,7 +150,7 @@
 | 컴포넌트 | 규칙 |
 |---|---|
 | 토스트 | 잉크 면 · `--r-lg` · 최소 높이 48 · 좌우 16 · `text-label` Medium 흰 글자 · 동작 버튼 Bold (누르는 영역 48). 하단 메뉴 위 8 (56 + 시스템 영역 + 8), 메뉴가 없으면 시스템 영역 위 8. `role="status"` |
-| 확인 대화상자 | 폭 화면 − 40 (최대 352) · `--r-2xl` · 안쪽 24 · `text-title-3` Bold · 설명 `text-body` `sub` · 버튼 세로, 사이 8. 주 동작 위 · 취소 아래 |
+| 확인 대화상자 | 폭 화면 − 40 (최대 352) · `--r-2xl` · 안쪽 24 · `text-title-3` Bold · 설명 `text-body` `sub` · 버튼 세로, 사이 8. 주 동작 위 · 취소 아래, 취소 · 「나중에 할게요」는 글자 버튼 |
 | 빈 화면 · 오류 | 가운데 정렬 · 위아래 48 · `text-title-3` Bold · 설명 `text-body` `sub` · 버튼은 동작이 있을 때만 |
 | 안내 상자 | `surface` 면 · `--r-lg` · 안쪽 12 · 아이콘 16 + `text-label` Medium `sub-on-surface`. 오류는 글자 `danger` |
 | 스켈레톤 | 흰 바탕 위 `surface`, 틴트 카드 안 `primary` 10%. `animate-pulse`. 크기 · 모서리는 채워질 요소와 같게 |
