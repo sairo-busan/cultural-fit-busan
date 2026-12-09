@@ -276,6 +276,6 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 
 | 항목 | 결과 |
 |---|---|
-| 대비 재계산 (WCAG 공식) | (대기) |
-| `tsc --noEmit` · `npm run build` | (대기) |
+| 대비 재계산 (WCAG 공식) | 글자 8쌍(4.5) · 글자 외 3쌍(3) 기준 충족. ink 18.61 · sub 4.98 · sub-on-surface 흰 10.74 / surface 9.68 · danger 6.57 · caution 5.40 · 보조 버튼 `sub` 테두리 4.98. `sub` on `surface` 4.49는 쓰지 않는다. `globals.css`의 caution 주석(5.6)은 실제 5.40 |
+| `tsc --noEmit` · `npm run build` | 통과 |
 | 유나 확인 | (대기) |
