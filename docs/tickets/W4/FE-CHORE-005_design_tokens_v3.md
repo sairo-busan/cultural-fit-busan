@@ -289,6 +289,10 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 | 버튼 | 3종 (48 · 52 · 46) | 48 · 모서리 12 · 16 Medium 하나, 보조 버튼 `sub` 테두리 | 수정 |
 | 하단 메뉴 | 58 · 아이콘 18 · 홈만 Bold | 56 · 아이콘 24 · 굵기 같게 · 지금 화면 아이콘 채움 | 수정 |
 | 상단 탭 | 47 · 색으로만 구분 | 48 · 지금 탭 아래 선 2 | 수정 |
+| 진단 팝업 | 모서리 16 · 제목 22 · 버튼 모서리 8 · 「나중에 할게요」 10 | 확인 대화상자로: 모서리 20 · 제목 20 · v3 버튼 · 「나중에 할게요」는 보조 버튼 | 수정 |
+| 구 · 군 시트 · 지역 패널 | 제목 18 · 설명 12 | 제목 20 · 설명 14 · 닫기 버튼 | 수정 |
+| 딤 | 검정 35% | 잉크 40% (`dim`) | 수정 |
+| 토스트 · 빈 화면 · 안내 상자 · 로딩 | 없음 | Step 5 규칙. 피그마 Feedback · Loading 페이지 | 추가 |
 
 ---
 
@@ -299,11 +303,11 @@ v2와의 관계 — v3 단계는 새 이름으로 v2 옆에 추가하고 v2 값�
 1. `src/app/globals.css` — 토큰 v3 (색 정리 · 글자 단계 · 모서리)
 2. `docs/design/DESIGN.md` — 위 결정과 컴포넌트 규칙. 에린 · 유나 · AI가 같이 읽는 문서
 3. `DESIGN.md` 문구 절 — [토스 UX 라이팅 원칙](https://github.com/toss/apps-in-toss-harness/blob/main/packages/agent-plugin/shared/skills/ux-writing/SKILL.md)(BSD-3) 요약. SAIRO 예외: 고유명사 원어 병기는 언어 섞기에서 뺀다 · 영문 문구에도 같은 원칙
+4. 피그마 [SAIRO Design System v3](https://www.figma.com/design/Y3owAGtHHkdQtd28EfaOTh) — 변수 · 글자 스타일 · Foundation · Component(Step 4 · 5) · 문구
 
 ### 제외
 
 - 기존 화면 치환 — 12/7 개발 범위 화면은 처음부터 v3 토큰으로 만든다
-- 피그마 Component 페이지 — 코드 확정 뒤 (Foundation은 지금)
 
 ---
 
