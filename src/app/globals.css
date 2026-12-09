@@ -28,6 +28,7 @@
   --hair: #e3e5e8;          /* 목록 구분선 */
   --surface: #f2f3f5;       /* 선택 배경 · 카드 · 정보 박스 */
   --page: #ffffff;
+  --dim: rgb(16 19 24 / 0.4); /* 대화상자 · 시트 뒤 화면 */
 
   /* 타이포 6단 */
   --t-cap: 12px;   --lh-cap: 1.5;      /* 캡션 · 라벨 · 메타 */
@@ -87,6 +88,7 @@
   --color-line: var(--line);
   --color-hair: var(--hair);
   --color-page: var(--page);
+  --color-dim: var(--dim);
 
   --font-sans: var(--font-sans);
   /* 서체는 Pretendard 한 벌 — font-serif · ds-serif 를 쓰던 곳도 같은 서체로 */
