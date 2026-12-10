@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { AppHeader } from "@/components/common/AppHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ItemBoundary } from "@/components/common/ItemBoundary";
-import { PlaceRow } from "@/components/place/PlaceRow";
-import { PlaceRowSkeleton } from "@/components/place/PlaceRowSkeleton";
+import { Skeleton } from "@/components/common/Skeleton";
+import { VideoPlaceRow } from "@/components/video/VideoPlaceRow";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { useSavedPlaces } from "@/hooks/useSavedPlaces";
 import { useRouter } from "@/i18n/navigation";
@@ -33,7 +33,6 @@ type State =
 
 export function VideoDetailContent() {
   const t = useTranslations("video");
-  const locale = useLocale();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const videoId = params.id;
@@ -84,9 +83,15 @@ export function VideoDetailContent() {
           <div className="h-5 w-3/4 animate-pulse rounded bg-surface" />
           <div className="mt-2 h-4 w-1/3 animate-pulse rounded bg-surface" />
         </div>
-        <div className="mt-6">
+        <div className="screen mt-6">
           {[0, 1, 2].map((i) => (
-            <PlaceRowSkeleton key={i} />
+            <div key={i} className="flex items-start gap-3 py-3.5" aria-hidden>
+              <Skeleton className="h-4 w-6 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-[60%]" />
+                <Skeleton className="mt-2 h-3 w-[75%]" />
+              </div>
+            </div>
           ))}
         </div>
       </>,
@@ -111,7 +116,6 @@ export function VideoDetailContent() {
   }
 
   const { video } = state;
-  const en = locale === "en";
 
   return shell(
     <>
@@ -141,19 +145,17 @@ export function VideoDetailContent() {
         <p className="screen ds-body-2 mt-4 text-sub">{t("placesEmpty")}</p>
       ) : (
         /**
-         * `.screen` 안에 둬야 한다. `PlaceRow` 의 저장 버튼이 `-mr-3.5` 로 글 칸
-         * 밖으로 나가 있어서, 좌우 여백을 주는 조상이 없으면 390px 에서 14px 넘친다
-         * (저장 탭은 `TabScreen` 의 `.screen` 안이라 넘치지 않는다).
+         * `.screen` 안에 둬야 한다. 저장 버튼이 `-mr-3.5` 로 글 칸 밖에 있어서,
+         * 좌우 여백을 주는 조상이 없으면 390px 에서 14px 넘친다
          */
-        <ul className="screen mt-1">
+        <ul className="screen mt-1 divide-y divide-hair">
           {video.places.map((place, i) => (
             <li key={place.contentId}>
               {/* 한 행이 터져도 목록 전체가 사라지지 않게 — 저장 탭과 같은 규칙 */}
               <ItemBoundary>
-                <PlaceRow
+                <VideoPlaceRow
                   place={place}
-                  // 영상에 나온 순서가 정보다. 「3번째로 나온 곳」을 번호로 알려 준다
-                  note={en ? `#${i + 1}` : `${i + 1}번째`}
+                  order={i + 1}
                   saved={ids.has(place.contentId)}
                   onToggleSave={toggle}
                 />
