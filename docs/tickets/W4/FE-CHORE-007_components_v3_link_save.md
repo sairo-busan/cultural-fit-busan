@@ -14,7 +14,7 @@
 | Type | CHORE |
 | Severity | Medium |
 | Layer | Component |
-| Status | In Progress — FE-CHORE-006(PR #70) 위로 rebase · 연결 |
+| Status | Done |
 | Screen | 토스트 · 빈 화면을 쓰는 화면 (온보딩 · 오류 · 피드 · 장소 상세 · 링크 실험) · 확인 대화상자 · 홈 |
 | Branch | `chore/components-v3-link-save` (FE-CHORE-006 `chore/layout-home-skeleton` 위에 쌓는다. PR base 도 006 브랜치) |
 | Figma | [SAIRO Design System v3](https://www.figma.com/design/Y3owAGtHHkdQtd28EfaOTh) — Action · Content · Navigation · Feedback · Loading 페이지 |
@@ -137,7 +137,7 @@ Step마다 md 도식을 먼저 보이고, 끝나면 검토 후 다음으로 간�
 
 | 항목 | 결과 |
 |---|---|
-| `tsc --noEmit` · `npm run build` | |
-| 바뀌는 화면 전후 캡처 (온보딩 · 오류 · 피드 · 장소 상세 · 확인 대화상자 · 홈) | |
-| qa:ui | |
-| 360 폭 · 글자 200% | |
+| `tsc --noEmit` · `npm run build` | 통과 |
+| 바뀌는 화면 전후 캡처 (온보딩 · 오류 · 피드 · 장소 상세 · 확인 대화상자 · 홈) | `docs/screens/FE-CHORE-007/` 16장. 오류 화면은 피드 · 장소 상세와 같은 `EmptyState` 라 뺐다 |
+| qa:ui | 지적 2건(진행 중 스피너 · 글자 버튼 눌림 대비 4.49:1) 고침, 나머지 통과 |
+| 360 폭 · 글자 200% | 넘침 없음 · 확인 대화상자 버튼까지 보임. 200% 에서 토스트 버튼이 메시지를 밀어내던 것을 버튼이 아래 줄로 내려가게 고침 |
