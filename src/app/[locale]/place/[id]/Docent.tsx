@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
+import { useModalStack } from "@/lib/modalStack";
 import {
   districtLabel,
   districtLabelEn,
@@ -37,6 +38,7 @@ export function Docent({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  useModalStack(open, onClose);
   const locale = useLocale() as Locale;
   const t = useTranslations("docent");
   const tDetail = useTranslations("placeDetail");

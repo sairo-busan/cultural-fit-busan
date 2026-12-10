@@ -269,7 +269,6 @@ export function LinkDetail() {
           {
             label: "링크 삭제",
             icon: <Trash2 size={20} strokeWidth={1.8} />,
-            danger: true,
             onSelect: () => setConfirmOpen(true),
           },
         ]}
