@@ -7,7 +7,7 @@ type Variant = "primary" | "secondary" | "text";
 
 const VARIANT: Record<Variant, string> = {
   primary:
-    "py-3 bg-ink text-white active:bg-primary-press focus-visible:outline-white! focus-visible:-outline-offset-4!",
+    "py-3 bg-ink text-white active:bg-primary-press focus-visible:outline-white focus-visible:-outline-offset-4",
   secondary: "py-2.75 border border-sub bg-white text-ink active:bg-surface",
   text: "py-3 text-sub active:bg-surface active:text-sub-on-surface",
 };
@@ -19,7 +19,7 @@ const SPINNER: Record<Variant, string> = {
 };
 
 const cls = (variant: Variant, className = "") =>
-  `inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-(--r-lg) focus-visible:rounded-(--r-lg)! px-4 text-center text-body font-medium transition-colors ${VARIANT[variant]} ${className}`;
+  `inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-(--r-lg) px-4 text-center text-body font-medium transition-colors ${VARIANT[variant]} ${className}`;
 
 type LinkButtonProps = { variant?: Variant } & ComponentProps<typeof Link>;
 type ActionButtonProps = { variant?: Variant; loading?: boolean; href?: undefined } & ComponentProps<"button">;

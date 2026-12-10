@@ -6,8 +6,10 @@ import {
   useState,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react";
 import { Toast, type ToastAction } from "@/components/ui/Toast";
+import { isModalOpen, subscribeModals } from "@/lib/modalStack";
 
 export type ToastOptions = {
   duration?: number;
@@ -32,6 +34,7 @@ let seq = 0;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [current, setCurrent] = useState<ToastItem | null>(null);
+  const modalOpen = useSyncExternalStore(subscribeModals, isModalOpen, () => false);
 
   const removeToast = useCallback((id: string) => {
     setCurrent((c) => (c?.id === id ? null : c));
@@ -59,6 +62,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             action={current.action}
             duration={current.duration}
             persist={current.persist}
+            paused={modalOpen}
             onClose={removeToast}
           />
         )}
