@@ -15,7 +15,7 @@ export function EmptyState({
   actionLabel?: string;
 }) {
   return (
-    <div className="flex flex-col items-center px-(--gutter) py-12 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center px-(--gutter) py-12 text-center">
       <p className="text-title-3 font-bold">{title}</p>
       <p className="mt-2 max-w-[30ch] text-body text-sub">{body}</p>
       {actionLabel && (

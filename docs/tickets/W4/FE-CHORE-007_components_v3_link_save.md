@@ -45,7 +45,8 @@
 | `EmptyState` | 오류 · 피드 · 장소 상세 · 링크 실험(저장한 링크 · 링크 상세) |
 
 - FE-CHORE-006과의 경계
-  - 하단 메뉴 높이는 006이 `:root` 의 CSS 변수 `--tabbar-h` 로 넘긴다. 하단 메뉴가 있으면 56px, 없으면 0. 007은 `var(--tabbar-h, 0px)` 로 읽기만 한다
+  - 하단 메뉴 높이는 006이 `:root` 의 CSS 변수 `--tabbar-h` 로 넘긴다. 하단 메뉴가 있으면 64px, 없으면 0. 007은 `var(--tabbar-h, 0px)` 로 읽기만 한다
+  - 본문 높이는 006이 넘긴다(근거는 FE-CHORE-006 「결정」). `EmptyState` 는 루트에 `flex-1 justify-center` 를 둔다
   - `globals.css` · DESIGN.md · `AppHeader` · `BottomTabBar` · `TabScreen` · `ConfirmDialog` · 바텀시트는 006이 고친다
   - `show(message, options)` 호출 모양은 그대로 둔다
   - 공통 포커스 규칙은 006이 `@layer base` 로 옮기고 `border-radius: 4px` 를 뺀다. 006 머지 뒤 `Button` 의 `focus-visible:rounded-(--r-lg)!` 를 지우고 흰 링 두 클래스는 `!` 만 뗀다. `Toast` 의 동작 · 닫기 버튼도 같다
