@@ -169,7 +169,7 @@ Step마다 md 도식을 먼저 보이고, 끝나면 검토 후 다음으로 간�
 | 항목 | 결과 |
 |---|---|
 | `tsc --noEmit` · `npm run build` | 통과 |
-| 바뀌는 화면 전후 캡처 (홈 · 추천 · 저장 · 내 정보) | [before](../../screens/FE-CHORE-006/before.webp) · [after](../../screens/FE-CHORE-006/after.webp) — before 첫 칸은 시작 화면(`/`), after 첫 칸은 `/home` |
+| 바뀌는 화면 전후 캡처 (홈 · 추천 · 저장 · 내 정보) | 홈 [before](../../screens/FE-CHORE-006/home_before.webp) · [after](../../screens/FE-CHORE-006/home_after.webp) · [탭 고정](../../screens/FE-CHORE-006/sticky_tabs.webp), 하단 메뉴 [before](../../screens/FE-CHORE-006/tabbar_before.webp) · [after](../../screens/FE-CHORE-006/tabbar_after.webp). 추천 · 저장 · 내 정보는 하단 메뉴만 바뀌어 메뉴 캡처로 대신함 |
 | qa:ui | 통과. U2에서 인기 게시글 카드 분류 글자 대비가 2.3:1이라 그라데이션을 카드 전체로 늘림(높이 65%에서 잉크 60%) → 글자 뒤 바탕 6.2:1 이상 |
 | 360 × 640 · 글자 200% | [360 × 640](../../screens/FE-CHORE-006/360x640.webp) · [글자 200%](../../screens/FE-CHORE-006/360x640_text200.webp) — 글자 크기 · 줄 높이를 2배로 바꿔 흉내 냄. 잘림 없음(탭은 가로 스크롤, 카드 제목 · 설명은 정한 줄 수에서 말줄임, 하단 메뉴 라벨 64 안에 들어감) |
 | 화면 낭독기: 「준비 중」 탭 · 메뉴, 모달 포커스 | 브라우저 실측: 모달 이름 · 설명 연결, 첫 포커스(위험 동작은 취소), 닫으면 연 버튼으로 복귀. TalkBack 기기 확인 전 |
