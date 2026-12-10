@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { useModalStack } from "@/lib/modalStack";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -13,7 +14,7 @@ type ConfirmDialogProps = {
   onSecondary: () => void;
   /** Esc · 배경 누름 */
   onClose: () => void;
-  /** 되돌릴 수 없는 일(삭제)이면 계속하는 쪽을 위험색으로 */
+  /** 되돌릴 수 없는 일(삭제)이면 처음 포커스를 취소에 */
   danger?: boolean;
 };
 
@@ -33,18 +34,27 @@ export function ConfirmDialog({
   danger,
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const bodyId = useId();
+  const primary = useRef<HTMLButtonElement>(null);
+  const secondary = useRef<HTMLButtonElement>(null);
+  useModalStack(open, onClose);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      (danger ? secondary : primary).current?.focus();
+    }
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, danger]);
 
   return (
     <dialog
       ref={ref}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -52,30 +62,35 @@ export function ConfirmDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-2xl bg-page p-6 text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2.5rem)] max-w-88 rounded-(--r-2xl) bg-page text-ink backdrop:bg-ink/40"
     >
-      <h2 id="confirm-title" className="ds-title-1">
-        {title}
-      </h2>
-      <p className="ds-body-2 mt-2 text-sub">{body}</p>
-      <div className="mt-6 flex flex-col gap-2">
-        <button
-          type="button"
-          autoFocus
-          onClick={onPrimary}
-          className={`ds-title-2 min-h-12 rounded-xl text-white transition-colors ${
-            danger ? "bg-danger active:opacity-90" : "bg-primary active:bg-primary-press"
-          }`}
-        >
-          {primaryLabel}
-        </button>
-        <button
-          type="button"
-          onClick={onSecondary}
-          className="ds-body-2 min-h-12 rounded-xl font-semibold text-sub active:bg-surface"
-        >
-          {secondaryLabel}
-        </button>
+      <div className="flex max-h-[90dvh] flex-col p-6">
+        <div className="overflow-y-auto overscroll-contain">
+          <h2 id={titleId} className="text-title-3 font-bold">
+            {title}
+          </h2>
+          <p id={bodyId} className="mt-2 text-body text-sub">
+            {body}
+          </p>
+        </div>
+        <div className="mt-6 flex shrink-0 flex-col gap-2">
+          <button
+            type="button"
+            ref={primary}
+            onClick={onPrimary}
+            className="min-h-12 rounded-(--r-lg) bg-primary text-body font-medium text-white transition-colors active:bg-primary-press"
+          >
+            {primaryLabel}
+          </button>
+          <button
+            type="button"
+            ref={secondary}
+            onClick={onSecondary}
+            className="min-h-12 rounded-(--r-lg) text-body font-medium text-sub active:bg-surface"
+          >
+            {secondaryLabel}
+          </button>
+        </div>
       </div>
     </dialog>
   );
