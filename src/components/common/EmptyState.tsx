@@ -1,6 +1,6 @@
-import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/Button";
 
-/** 액션은 다른 화면으로 가거나(`actionHref`) 이 자리에서 다시 시도한다(`onAction`) */
+/** 액션은 다른 화면으로 가거나(`actionHref`) 이 자리에서 다시 시도한다(`onAction`). `actionLabel` 이 없으면 버튼을 그리지 않는다 */
 export function EmptyState({
   title,
   body,
@@ -12,23 +12,20 @@ export function EmptyState({
   body: string;
   actionHref?: string;
   onAction?: () => void;
-  actionLabel: string;
+  actionLabel?: string;
 }) {
-  const style =
-    "ds-title-2 mt-2 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 text-white transition-colors active:bg-primary-press";
-
   return (
-    <div className="flex flex-col items-center gap-4 px-[--gutter] py-12 text-center">
-      <p className="ds-title-1">{title}</p>
-      <p className="ds-body-2 max-w-[30ch] text-sub">{body}</p>
-      {actionHref ? (
-        <Link href={actionHref} className={style}>
-          {actionLabel}
-        </Link>
-      ) : (
-        <button type="button" onClick={onAction} className={style}>
-          {actionLabel}
-        </button>
+    <div className="flex flex-col items-center px-(--gutter) py-12 text-center">
+      <p className="text-title-3 font-bold">{title}</p>
+      <p className="mt-2 max-w-[30ch] text-body text-sub">{body}</p>
+      {actionLabel && (
+        <div className="mt-6 w-fit">
+          {actionHref ? (
+            <Button href={actionHref}>{actionLabel}</Button>
+          ) : (
+            <Button onClick={onAction}>{actionLabel}</Button>
+          )}
+        </div>
       )}
     </div>
   );
