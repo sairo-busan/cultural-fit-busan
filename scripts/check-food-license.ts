@@ -64,10 +64,15 @@ function normalizeKey(raw: string): string {
 }
 
 async function check(service: Service) {
-  const raw = process.env[service.env];
+  /**
+   * 공공데이터포털은 **계정당 인증키 하나**를 승인된 모든 서비스에 함께 쓴다.
+   * 12/10 확인 — `FOOD_GENERAL_API_KEY` · `FOOD_REST_API_KEY` · `SDSC_API_KEY` 가
+   * 전부 같은 값이었다. 그래서 따로 넣지 않았으면 상가정보 키로 떨어진다.
+   */
+  const raw = process.env[service.env] || process.env.SDSC_API_KEY;
   console.log(`\n=== ${service.label} (${service.env}) ===`);
   if (!raw?.trim()) {
-    console.log("  키가 비어 있습니다. 활용신청 뒤 .env.local 에 넣으세요");
+    console.log("  키가 비어 있습니다. SDSC_API_KEY 도 비었습니다");
     return;
   }
   const key = normalizeKey(raw);
