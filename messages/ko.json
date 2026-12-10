@@ -344,5 +344,26 @@
     "later": "나중에 할게요",
     "reset": "초기화",
     "clear": "지우기"
+  },
+  "video": {
+    "placesTitle": "영상 속 장소",
+    "placesCount": "{count}곳",
+    "placesEmpty": "아직 확인된 장소가 없어요",
+    "placeCount": "장소 {count}곳",
+    "notEmbeddable": "이 영상은 다른 앱에서 재생할 수 없어요",
+    "openOnYouTube": "유튜브에서 보기",
+    "notFound": "영상을 찾을 수 없어요",
+    "views": "조회 {count}",
+    "shorts": "쇼츠",
+    "playerTitle": "{title} 재생",
+    "retry": "다시 시도",
+    "loadFailed": "영상을 불러오지 못했어요",
+    "notFoundBody": "내려간 영상이거나 주소가 잘못됐어요",
+    "loadFailedBody": "인터넷 연결을 확인해 주세요",
+    "goHome": "목록으로",
+    "listTitle": "SNS에서 요즘 뜨는 영상",
+    "listNote": "장소가 확인된 영상만 올립니다",
+    "listCount": "{count}건",
+    "listEmpty": "아직 올린 영상이 없어요"
   }
 }
