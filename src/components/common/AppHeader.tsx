@@ -49,7 +49,7 @@ export function AppHeader({ onBack, onClose, onMenu, logo, right }: AppHeaderPro
         )}
         {logo && (
           <Link
-            href="/feed"
+            href="/home"
             className="ds-title-2 font-bold tracking-wider text-ink"
           >
             SAIRO

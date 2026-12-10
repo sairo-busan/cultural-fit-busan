@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -84,8 +84,13 @@ export function PlaceContent() {
 
   // 도슨트는 주소의 `#docent` 로 열고 닫는다 — 뒤로 가기(앱의 안드로이드 뒤로 포함)가 도슨트만 닫는다
   const [docentOpen, setDocentOpen] = useState(false);
+  // history.back() 은 비동기라 닫히기 전 두 번째 닫기가 상세 화면까지 벗어나지 않게 막는다
+  const closingDocent = useRef(false);
   useEffect(() => {
-    const sync = () => setDocentOpen(window.location.hash === DOCENT_HASH);
+    const sync = () => {
+      closingDocent.current = false;
+      setDocentOpen(window.location.hash === DOCENT_HASH);
+    };
     // 링크를 직접 열고 들어오면 도슨트 앞에 이 화면 기록이 없다. 상세 → 도슨트로 다시 쌓아
     // 뒤로 가기가 페이지를 떠나지 않고 도슨트만 닫게 한다
     if (window.location.hash === DOCENT_HASH) {
@@ -101,7 +106,11 @@ export function PlaceContent() {
     window.history.pushState(null, "", DOCENT_HASH);
     setDocentOpen(true);
   }, []);
-  const closeDocent = useCallback(() => window.history.back(), []);
+  const closeDocent = useCallback(() => {
+    if (closingDocent.current) return;
+    closingDocent.current = true;
+    window.history.back();
+  }, []);
 
   if (load.status === "loading") return <PlaceSkeleton />;
 
