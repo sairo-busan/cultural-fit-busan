@@ -66,14 +66,14 @@ export function Toast({
 
   return (
     <div
-      className={`pointer-events-auto flex min-h-12 w-full max-w-88 items-center gap-2 rounded-(--r-lg) bg-ink px-4 text-label font-medium text-white transition-all duration-300 ${
+      className={`pointer-events-auto flex min-h-12 flex-wrap w-full max-w-88 items-center gap-2 rounded-(--r-lg) bg-ink px-4 text-label font-medium text-white transition-all duration-300 ${
         visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       }`}
     >
-      <p className="min-w-0 flex-1 py-3">{message}</p>
+      <p className="min-w-0 flex-1 basis-40 py-3">{message}</p>
 
       {(action || persist) && (
-        <div className="-mr-2 flex shrink-0">
+        <div className="-mr-2 ml-auto flex shrink-0">
           {action && (
             <button
               type="button"
