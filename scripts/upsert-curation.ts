@@ -4,7 +4,10 @@
  * 관리 화면을 만들지 않는 이유 — 세 사람이 쓰는 동안은 JSON 파일을 고쳐 올리는
  * 쪽이 빠르고, 글 모양이 아직 바뀐다. 화면이 필요해지면 그때 만든다.
  *
- * 글 파일 한 개 모양 (`docs/_internal/curations/*.json`)
+ * 글 파일은 `docs/curations/` 에 둬서 커밋한다 — 팀이 같이 고치고 리뷰할 수 있어야
+ * 하는 내용이다(`docs/_internal/` 은 gitignore 된다).
+ *
+ * 글 파일 한 개 모양 (`docs/curations/*.json`)
  *
  * ```json
  * {
@@ -24,7 +27,7 @@
  * 이 스크립트가 거른다 — 화면에서 조용히 사라지는 것보다 넣을 때 아는 쪽이 낫다.
  *
  * 실행:
- *   node --env-file=.env.local --import tsx scripts/upsert-curation.ts docs/_internal/curations/gwangalli.json
+ *   node --env-file=.env.local --import tsx scripts/upsert-curation.ts docs/curations/dadaepo-sunset.json
  *   ... --dry
  */
 
