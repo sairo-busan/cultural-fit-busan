@@ -344,5 +344,26 @@
     "later": "Maybe later",
     "reset": "Reset",
     "clear": "Clear"
+  },
+  "video": {
+    "placesTitle": "Places in this video",
+    "placesCount": "{count}",
+    "placesEmpty": "No confirmed places yet",
+    "placeCount": "{count} places",
+    "notEmbeddable": "This video can't be played outside YouTube",
+    "openOnYouTube": "Watch on YouTube",
+    "notFound": "Video not found",
+    "views": "{count} views",
+    "shorts": "Shorts",
+    "playerTitle": "Play {title}",
+    "retry": "Try again",
+    "loadFailed": "Couldn't load the video",
+    "notFoundBody": "The video was removed, or the link is wrong",
+    "loadFailedBody": "Check your internet connection",
+    "goHome": "Back to list",
+    "listTitle": "Trending on social",
+    "listNote": "Only videos with confirmed places",
+    "listCount": "{count}",
+    "listEmpty": "No videos yet"
   }
 }
