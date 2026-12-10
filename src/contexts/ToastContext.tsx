@@ -22,8 +22,6 @@ type ToastItem = ToastOptions & {
   message: string;
 };
 
-type ToastState = { current: ToastItem | null; pending: ToastItem | null };
-
 type ToastContextValue = {
   show: (message: string, options?: ToastOptions) => void;
 };
@@ -33,16 +31,15 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 let seq = 0;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [{ current }, setState] = useState<ToastState>({ current: null, pending: null });
+  const [current, setCurrent] = useState<ToastItem | null>(null);
 
   const removeToast = useCallback((id: string) => {
-    setState((s) => (s.current?.id === id ? { current: s.pending, pending: null } : s));
+    setCurrent((c) => (c?.id === id ? null : c));
   }, []);
 
-  // 한 번에 하나. 동작이 남은 토스트는 덮지 않고, 가장 최근 것 하나만 기다렸다가 띄운다
+  // 한 번에 하나. 새 토스트가 바로 덮는다
   const show = useCallback((message: string, options?: ToastOptions) => {
-    const item = { id: `toast-${++seq}`, message, ...options };
-    setState((s) => (s.current?.action ? { ...s, pending: item } : { current: item, pending: null }));
+    setCurrent({ id: `toast-${++seq}`, message, ...options });
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
