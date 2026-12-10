@@ -6,12 +6,16 @@ import {
   useState,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react";
 import { Toast, type ToastAction } from "@/components/ui/Toast";
+import { isModalOpen, subscribeModals } from "@/lib/modalStack";
 
 export type ToastOptions = {
   duration?: number;
-  /** 갈 곳이 있을 때. 누르면 토스트가 바로 닫힌다 */
+  /** 이 자리에서만 할 수 있는 동작일 때. 닫기 · 동작을 누를 때까지 남는다 */
+  persist?: boolean;
+  /** 누르면 토스트가 바로 닫힌다 */
   action?: ToastAction;
 };
 
@@ -26,17 +30,19 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+let seq = 0;
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [current, setCurrent] = useState<ToastItem | null>(null);
+  const modalOpen = useSyncExternalStore(subscribeModals, isModalOpen, () => false);
 
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    setCurrent((c) => (c?.id === id ? null : c));
   }, []);
 
+  // 한 번에 하나. 새 토스트가 바로 덮는다
   const show = useCallback((message: string, options?: ToastOptions) => {
-    const id = `toast-${Date.now()}`;
-    // 한 번에 하나만 띄운다 — 목록을 훑으며 연달아 저장하면 쌓여서 화면을 덮는다
-    setToasts([{ id, message, ...options }]);
+    setCurrent({ id: `toast-${++seq}`, message, ...options });
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
@@ -44,18 +50,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* 하단 탭(56px) 위로 띄운다. 기기 제스처 바 높이는 따로 더한다 */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-50 flex flex-col items-center gap-2 px-6">
-        {toasts.map((toast) => (
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-h,0px)+env(safe-area-inset-bottom,0px)+8px)] z-50 flex justify-center px-5"
+      >
+        {current && (
           <Toast
-            key={toast.id}
-            id={toast.id}
-            message={toast.message}
-            action={toast.action}
-            duration={toast.duration}
+            key={current.id}
+            id={current.id}
+            message={current.message}
+            action={current.action}
+            duration={current.duration}
+            persist={current.persist}
+            paused={modalOpen}
             onClose={removeToast}
           />
-        ))}
+        )}
       </div>
     </ToastContext.Provider>
   );

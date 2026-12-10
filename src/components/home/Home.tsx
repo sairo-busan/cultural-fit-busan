@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { EmptyState } from "@/components/common/EmptyState";
 import { TabScreen } from "@/components/common/TabScreen";
 import { HomeHeader } from "./HomeHeader";
 import { HomeTabs, panelId, tabId, type HomeTab } from "./HomeTabs";
@@ -50,10 +51,7 @@ export function Home({ pick }: { pick: React.ReactNode }) {
         {tab === "pick" ? (
           pick
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-            <p className="text-title-3 font-bold">{tNav("comingSoon")}</p>
-            <p className="mt-2 max-w-[30ch] text-body text-sub">{t("soonBody")}</p>
-          </div>
+          <EmptyState title={tNav("comingSoon")} body={t("soonBody")} />
         )}
       </div>
     </TabScreen>

@@ -377,5 +377,8 @@
     "later": "Maybe later",
     "reset": "Reset",
     "clear": "Clear"
+  },
+  "toast": {
+    "close": "Close"
   }
 }
