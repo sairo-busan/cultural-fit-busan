@@ -14,9 +14,9 @@
 | Type | CHORE |
 | Severity | Medium |
 | Layer | Component |
-| Status | Todo — FE-CHORE-005(PR #69) 머지 대기 |
-| Screen | 토스트 · 빈 화면을 쓰는 화면 (온보딩 · 오류 · 피드 · 장소 상세 · 링크 실험) |
-| Branch | `chore/components-v3-link-save` (PR #69 브랜치에서 분기, 머지 뒤 `origin/main` 으로 rebase) |
+| Status | In Progress — FE-CHORE-006(PR #70) 위로 rebase · 연결 |
+| Screen | 토스트 · 빈 화면을 쓰는 화면 (온보딩 · 오류 · 피드 · 장소 상세 · 링크 실험) · 확인 대화상자 · 홈 |
+| Branch | `chore/components-v3-link-save` (FE-CHORE-006 `chore/layout-home-skeleton` 위에 쌓는다. PR base 도 006 브랜치) |
 | Figma | [SAIRO Design System v3](https://www.figma.com/design/Y3owAGtHHkdQtd28EfaOTh) — Action · Content · Navigation · Feedback · Loading 페이지 |
 | Related | [FE-CHORE-005](FE-CHORE-005_design_tokens_v3.md) (토큰 v3 · DESIGN.md) · FE-CHORE-006 (레이아웃 · 홈 뼈대, 병행) · FE-FEAT-023 · FE-FEAT-024 |
 
@@ -36,21 +36,23 @@
 ## 결정
 
 - 만들기까지만 한다. 운영 화면에 쓰는 것은 FE-FEAT-023 · 024
-- 기존 화면의 `<button>` 을 `Button` 으로 바꾸지 않는다
+- 기존 화면의 `<button>` 을 `Button` 으로 바꾸지 않는다. 확인 대화상자 두 버튼만 바꾼다
 - 토스트 · 빈 화면은 공통 파일을 고치므로 쓰는 화면이 같이 바뀐다
 
 | 컴포넌트 | 쓰는 곳 |
 |---|---|
+| `Button` | 확인 대화상자 |
 | 토스트 | 온보딩 · 저장 훅 `useSavedPlaces`(피드 · 저장 · 장소 상세) |
-| `EmptyState` | 오류 · 피드 · 장소 상세 · 링크 실험(저장한 링크 · 링크 상세) |
+| `EmptyState` | 오류 · 피드 · 장소 상세 · 링크 실험(저장한 링크 · 링크 상세) · 홈 탭 본문 |
 
 - FE-CHORE-006과의 경계
+  - 006 위에 쌓는다. 006과 이어지는 연결 네 가지(토스트 모달 보류 · 포커스 `!` 제거 · 확인 대화상자 버튼 · 홈 빈 화면)는 007에서 한다(서영님 결정)
   - 하단 메뉴 높이는 006이 `:root` 의 CSS 변수 `--tabbar-h` 로 넘긴다. 하단 메뉴가 있으면 64px, 없으면 0. 007은 `var(--tabbar-h, 0px)` 로 읽기만 한다
   - 본문 높이는 006이 넘긴다(근거는 FE-CHORE-006 「결정」). `EmptyState` 는 루트에 `flex-1 justify-center` 를 둔다
-  - `globals.css` · DESIGN.md · `AppHeader` · `BottomTabBar` · `TabScreen` · `ConfirmDialog` · 바텀시트는 006이 고친다
+  - `globals.css` · DESIGN.md · `AppHeader` · `BottomTabBar` · `TabScreen` · `ConfirmDialog` · 바텀시트는 006이 고친다. 확인 대화상자 버튼과 홈 탭 본문 「곧 열려요」만 007이 `Button` · `EmptyState` 로 바꾼다
   - `show(message, options)` 호출 모양은 그대로 둔다
-  - 공통 포커스 규칙은 006이 `@layer base` 로 옮기고 `border-radius: 4px` 를 뺀다. 006 머지 뒤 `Button` 의 `focus-visible:rounded-(--r-lg)!` 를 지우고 흰 링 두 클래스는 `!` 만 뗀다. `Toast` 의 동작 · 닫기 버튼도 같다
-  - 모달이 열리면 떠 있던 토스트를 숨기고 남은 시간을 멈춘다. 마지막 모달이 닫히면 다시 보이고 남은 시간만 센다. 006의 「열린 창 목록」을 구독하므로 006 머지 뒤
+  - 공통 포커스 규칙은 006이 `@layer base` 로 옮기고 `border-radius: 4px` 를 뺀다. 006 위로 rebase 한 뒤 `Button` 의 `focus-visible:rounded-(--r-lg)!` 를 지우고 흰 링 두 클래스는 `!` 만 뗀다. `Toast` 의 동작 · 닫기 버튼도 같다
+  - 모달이 열리면 떠 있던 토스트를 숨기고 남은 시간을 멈춘다. 마지막 모달이 닫히면 다시 보이고 남은 시간만 센다. 006 `src/lib/modalStack.ts` 의 `subscribeModals` · `isModalOpen` 을 구독하므로 006 위로 rebase 한 뒤
 - 토스트
   - 새 토스트가 바로 덮는다. 동작이 남은 토스트를 덮지 않으면, 「되돌리기」처럼 닫기 전까지 두는 토스트가 떠 있는 동안 다음 토스트가 못 뜬다. 가장 최근 동작의 안내를 우선한다
   - DESIGN.md 토스트 규칙 한 줄은 007이 고친다(서영님 확인 · 006에 알림). 나머지 DESIGN.md 는 006
@@ -120,13 +122,14 @@ Step마다 md 도식을 먼저 보이고, 끝나면 검토 후 다음으로 간�
 
 1. `Button` 새로 만들기
 2. 토스트 · `EmptyState` v3
+3. 006 연결 — 토스트 모달 보류 · 포커스 `!` 제거 · 확인 대화상자 버튼 → `Button` · 홈 탭 본문 「곧 열려요」 → `EmptyState`
 
 ### 제외
 
-- 하단 메뉴 · 헤더 · 확인 대화상자 · 바텀시트 — FE-CHORE-006
+- 하단 메뉴 · 헤더 · 확인 대화상자 모양 · 바텀시트 — FE-CHORE-006
 - 버튼 밖 스피너 — FE-FEAT-023에서 실험 화면을 옮길 때
 - 칩 · 배지 · 상황 안내 · 스켈레톤 · 안내 상자 · 상단 패널 — 쓰는 화면이 생길 때
-- 기존 화면 `<button>` 치환
+- 기존 화면 `<button>` 치환 (확인 대화상자 제외)
 
 ---
 
@@ -135,6 +138,6 @@ Step마다 md 도식을 먼저 보이고, 끝나면 검토 후 다음으로 간�
 | 항목 | 결과 |
 |---|---|
 | `tsc --noEmit` · `npm run build` | |
-| 바뀌는 화면 전후 캡처 (온보딩 · 오류 · 피드 · 장소 상세) | |
+| 바뀌는 화면 전후 캡처 (온보딩 · 오류 · 피드 · 장소 상세 · 확인 대화상자 · 홈) | |
 | qa:ui | |
 | 360 폭 · 글자 200% | |
