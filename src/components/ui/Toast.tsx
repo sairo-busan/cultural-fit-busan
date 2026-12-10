@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -23,11 +23,13 @@ type ToastProps = {
   duration?: number;
   /** true 면 닫기 · 동작을 누를 때까지 남는다 */
   persist?: boolean;
+  /** 모달이 열려 있는 동안 숨기고 남은 시간을 멈춘다 */
+  paused?: boolean;
   onClose: (id: string) => void;
 };
 
 const ON_INK =
-  "grid min-h-12 min-w-12 shrink-0 place-items-center px-2 focus-visible:outline-white! focus-visible:-outline-offset-4!";
+  "grid min-h-12 min-w-12 shrink-0 place-items-center px-2 focus-visible:outline-white focus-visible:-outline-offset-4";
 
 export function Toast({
   id,
@@ -35,22 +37,32 @@ export function Toast({
   action,
   duration = 3000,
   persist,
+  paused,
   onClose,
 }: ToastProps) {
   const t = useTranslations("toast");
   const [visible, setVisible] = useState(false);
+  const left = useRef(duration);
 
   useEffect(() => {
+    if (paused || left.current <= 0) {
+      setVisible(false);
+      return;
+    }
     requestAnimationFrame(() => setVisible(true));
     if (persist) return;
 
+    const start = Date.now();
     const timer = setTimeout(() => {
       setVisible(false);
       setTimeout(() => onClose(id), 300);
-    }, duration);
+    }, left.current);
 
-    return () => clearTimeout(timer);
-  }, [id, duration, persist, onClose]);
+    return () => {
+      clearTimeout(timer);
+      left.current -= Date.now() - start;
+    };
+  }, [id, persist, paused, onClose]);
 
   return (
     <div

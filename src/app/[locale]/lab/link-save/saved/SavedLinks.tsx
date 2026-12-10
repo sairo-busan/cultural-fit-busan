@@ -40,12 +40,14 @@ export function SavedLinks() {
       </div>
 
       {saves.length === 0 ? (
-        <EmptyState
-          title="아직 저장한 곳이 없어요"
-          body="영상이나 지도에서 본 곳의 링크를 붙여넣어 보세요."
-          actionHref={PATH}
-          actionLabel="링크 넣기"
-        />
+        <div className="screen flex flex-1 flex-col">
+          <EmptyState
+            title="아직 저장한 곳이 없어요"
+            body="영상이나 지도에서 본 곳의 링크를 붙여넣어 보세요."
+            actionHref={PATH}
+            actionLabel="링크 넣기"
+          />
+        </div>
       ) : (
         <ul className="screen mt-2 flex-1">
           {saves.map((save) => (

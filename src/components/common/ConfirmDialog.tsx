@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { Button } from "@/components/ui/Button";
 import { useModalStack } from "@/lib/modalStack";
 
 type ConfirmDialogProps = {
@@ -74,22 +75,12 @@ export function ConfirmDialog({
           </p>
         </div>
         <div className="mt-6 flex shrink-0 flex-col gap-2">
-          <button
-            type="button"
-            ref={primary}
-            onClick={onPrimary}
-            className="min-h-12 rounded-(--r-lg) bg-primary text-body font-medium text-white transition-colors active:bg-primary-press"
-          >
+          <Button ref={primary} onClick={onPrimary}>
             {primaryLabel}
-          </button>
-          <button
-            type="button"
-            ref={secondary}
-            onClick={onSecondary}
-            className="min-h-12 rounded-(--r-lg) text-body font-medium text-sub active:bg-surface"
-          >
+          </Button>
+          <Button ref={secondary} variant="text" onClick={onSecondary}>
             {secondaryLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>
