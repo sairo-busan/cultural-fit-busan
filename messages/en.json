@@ -364,6 +364,9 @@
     "listTitle": "Trending on social",
     "listNote": "Only videos with confirmed places",
     "listCount": "{count}",
-    "listEmpty": "No videos yet"
+    "listEmpty": "No videos yet",
+    "mapFailed": "Couldn't load the map",
+    "mapNoCoords": "{count} place(s) have no coordinates",
+    "mapLabel": "Map of places in this video"
   }
 }

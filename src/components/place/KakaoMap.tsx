@@ -36,6 +36,12 @@ function loadSdk(): Promise<any> {
 /**
  * 번호 핀 지도. 핀은 목록 순서와 같은 번호를 단다.
  * 고른 곳은 채운 핀, 안 고른 곳은 빈 핀, 지금 보는 곳은 크게.
+ *
+ * 링크 저장 실험에서 만들었는데 영상 상세도 쓰게 돼서 `components/place` 로 옮겼다.
+ * 좌표는 공공데이터(상가(상권)정보 · TourAPI)에서 온 것이라, 카카오 지도 SDK 는
+ * **그리는 데만** 쓴다 — 카카오 응답을 저장하지 않으므로 약관과 부딪히지 않는다.
+ *
+ * 부모가 높이를 줘야 한다(`size-full`).
  */
 export function KakaoMap({
   pins,
@@ -43,6 +49,7 @@ export function KakaoMap({
   onSelect,
   onMapClick,
   coverBottom,
+  errorText,
 }: {
   pins: MapPin[];
   selected: number;
@@ -51,6 +58,8 @@ export function KakaoMap({
   onMapClick: () => void;
   /** 지도 아래쪽이 시트에 가려진 높이(px). 핀을 그 위 보이는 칸에 둔다 */
   coverBottom: number;
+  /** 못 불러왔을 때의 문구. 화면마다 언어가 달라 밖에서 넣는다 */
+  errorText?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [maps, setMaps] = useState<any>(null);
@@ -186,7 +195,7 @@ export function KakaoMap({
       <div ref={el} className="size-full" />
       {failed && (
         <p className="ds-caption absolute inset-0 grid place-items-center text-sub">
-          지도를 불러오지 못했어요
+          {errorText ?? "지도를 불러오지 못했어요"}
         </p>
       )}
     </div>

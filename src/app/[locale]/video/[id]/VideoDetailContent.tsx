@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { AppHeader } from "@/components/common/AppHeader";
@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ItemBoundary } from "@/components/common/ItemBoundary";
 import { Skeleton } from "@/components/common/Skeleton";
 import { VideoPlaceRow } from "@/components/video/VideoPlaceRow";
+import { VideoPlacesMap } from "@/components/video/VideoPlacesMap";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { useSavedPlaces } from "@/hooks/useSavedPlaces";
 import { useRouter } from "@/i18n/navigation";
@@ -39,6 +40,12 @@ export function VideoDetailContent() {
 
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  /**
+   * 지도에서 고른 장소의 목록 인덱스. -1 은 아무것도 고르지 않은 상태다.
+   * 핀을 누르면 그 줄로 스크롤한다 — 장소가 열 곳이면 지도만 봐서는 어느 줄인지 모른다.
+   */
+  const [selected, setSelected] = useState(-1);
+  const rows = useRef<(HTMLLIElement | null)[]>([]);
   const { ids, toggle } = useSavedPlaces();
 
   useEffect(() => {
@@ -62,6 +69,18 @@ export function VideoDetailContent() {
       cancelled = true;
     };
   }, [videoId, attempt]);
+
+  // 영상을 바꾸면 고른 것도 지운다
+  useEffect(() => {
+    setSelected(-1);
+  }, [videoId]);
+
+  const selectFromMap = useCallback((index: number) => {
+    setSelected(index);
+    if (index < 0) return;
+    // 지도가 화면 위에 있어 줄이 아래로 밀려 있다. 가운데로 당겨 온다
+    rows.current[index]?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, []);
 
   const back = useCallback(
     () => (window.history.length > 1 ? router.back() : router.push("/feed")),
@@ -132,6 +151,12 @@ export function VideoDetailContent() {
         <p className="ds-caption mt-1 text-sub">{video.channelTitle}</p>
       </div>
 
+      <VideoPlacesMap
+        places={video.places}
+        selectedIndex={selected}
+        onSelectIndex={selectFromMap}
+      />
+
       <div className="screen mt-8 flex items-baseline justify-between gap-3">
         <h2 className="ds-title-2">{t("placesTitle")}</h2>
         <span className="ds-caption shrink-0 font-semibold text-sub tabular-nums">
@@ -150,7 +175,16 @@ export function VideoDetailContent() {
          */
         <ul className="screen mt-1 divide-y divide-hair">
           {video.places.map((place, i) => (
-            <li key={place.contentId}>
+            <li
+              key={place.contentId}
+              ref={(el) => {
+                rows.current[i] = el;
+              }}
+              /* 지도에서 고른 줄을 바탕색으로 알린다. 테두리로 하면 줄 높이가 흔들린다 */
+              className={
+                selected === i ? "-mx-[--gutter] bg-surface px-[--gutter] transition-colors" : undefined
+              }
+            >
               {/* 한 행이 터져도 목록 전체가 사라지지 않게 — 저장 탭과 같은 규칙 */}
               <ItemBoundary>
                 <VideoPlaceRow

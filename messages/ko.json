@@ -364,6 +364,9 @@
     "listTitle": "SNS에서 요즘 뜨는 영상",
     "listNote": "장소가 확인된 영상만 올립니다",
     "listCount": "{count}건",
-    "listEmpty": "아직 올린 영상이 없어요"
+    "listEmpty": "아직 올린 영상이 없어요",
+    "mapFailed": "지도를 불러오지 못했어요",
+    "mapNoCoords": "{count}곳은 좌표가 없어 지도에 없어요",
+    "mapLabel": "영상 속 장소 지도"
   }
 }

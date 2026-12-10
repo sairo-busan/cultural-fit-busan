@@ -9,7 +9,7 @@ import { AppHeader } from "@/components/common/AppHeader";
 import { apiUrl } from "@/lib/apiBase";
 import { youtubeVideoId } from "@/lib/linkClues";
 import { upsertLinkSave } from "@/lib/storage";
-import { KakaoMap } from "./KakaoMap";
+import { KakaoMap } from "@/components/place/KakaoMap";
 import { useCatalog } from "./useCatalog";
 
 /** `/api/place-search` · `/api/link-resolve` 의 카카오 장소 */
