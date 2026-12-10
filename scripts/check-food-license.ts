@@ -9,9 +9,8 @@
  * 「response」 placeholder 만 있다). 그래서 이름을 맞춰 보고 실제 응답으로 필드를
  * 확인한다 — `check-sdsc.ts` 와 같은 이유다.
  *
- * 키는 두 서비스가 따로다.
- *   FOOD_GENERAL_API_KEY  일반음식점 (15154916)
- *   FOOD_REST_API_KEY     휴게음식점 (15154921) — 카페 · 분식 · 제과점
+ * 키는 `FOOD_LICENSE_API_KEY` 하나다. 비워 두면 `SDSC_API_KEY` 로 떨어진다 —
+ * 공공데이터포털은 계정당 인증키 하나를 승인된 모든 서비스에 함께 쓴다.
  *
  * 실행:
  *   node --env-file=.env.local --import tsx scripts/check-food-license.ts
@@ -20,12 +19,19 @@
 /** 부산 수영구. 전체를 긁지 않고 한 구만 본다 */
 const SAMPLE_GU = "3350000";
 
-type Service = { label: string; base: string; env: string };
+type Service = { label: string; base: string };
 
+/**
+ * 두 서비스가 키 하나를 공유한다 — 공공데이터포털은 계정당 일반 인증키 하나를
+ * 승인된 모든 서비스에 함께 쓴다. 12/10 확인에서 KMA · SDSC · 식품 인허가가
+ * 전부 같은 값이었고 TOUR 만 다른 키였다.
+ */
 const SERVICES: Service[] = [
-  { label: "일반음식점", base: "general_restaurants", env: "FOOD_GENERAL_API_KEY" },
-  { label: "휴게음식점", base: "rest_cafes", env: "FOOD_REST_API_KEY" },
+  { label: "일반음식점 (15154916)", base: "general_restaurants" },
+  { label: "휴게음식점 (15154921)", base: "rest_cafes" },
 ];
+
+const KEY_ENV = "FOOD_LICENSE_API_KEY";
 
 /**
  * 오퍼레이션 경로 후보. 페이지에 영문 이름이 없어서 흔한 모양을 차례로 넣어 본다.
@@ -64,15 +70,11 @@ function normalizeKey(raw: string): string {
 }
 
 async function check(service: Service) {
-  /**
-   * 공공데이터포털은 **계정당 인증키 하나**를 승인된 모든 서비스에 함께 쓴다.
-   * 12/10 확인 — `FOOD_GENERAL_API_KEY` · `FOOD_REST_API_KEY` · `SDSC_API_KEY` 가
-   * 전부 같은 값이었다. 그래서 따로 넣지 않았으면 상가정보 키로 떨어진다.
-   */
-  const raw = process.env[service.env] || process.env.SDSC_API_KEY;
-  console.log(`\n=== ${service.label} (${service.env}) ===`);
+  // 따로 받은 키가 없으면 상가정보 키로 떨어진다 (같은 계정 인증키)
+  const raw = process.env[KEY_ENV] || process.env.SDSC_API_KEY;
+  console.log(`\n=== ${service.label} ===`);
   if (!raw?.trim()) {
-    console.log("  키가 비어 있습니다. SDSC_API_KEY 도 비었습니다");
+    console.log(`  키가 비어 있습니다 — ${KEY_ENV} · SDSC_API_KEY 둘 다`);
     return;
   }
   const key = normalizeKey(raw);
