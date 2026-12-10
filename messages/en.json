@@ -46,7 +46,40 @@
     "removedToast": "Removed from Saved",
     "undo": "Undo"
   },
+  "home": {
+    "weatherCity": "Busan",
+    "weatherTemp": "18°",
+    "search": "Search",
+    "tabs": {
+      "pick": "SAIRO Pick",
+      "trend": "Trending",
+      "nearby": "Nearby",
+      "talk": "SAIRO Talk"
+    },
+    "soonBody": "For now, only SAIRO Pick is open",
+    "hero": {
+      "title": "Popular posts",
+      "places": "{count} places"
+    },
+    "categories": {
+      "market": "Markets",
+      "cafe": "Cafés",
+      "food": "Food",
+      "sea": "Sea",
+      "shopping": "Shopping",
+      "culture": "Culture",
+      "nightMarket": "Night bars",
+      "spa": "Spas",
+      "view": "Views",
+      "all": "All"
+    }
+  },
   "nav": {
+    "home": "Home",
+    "map": "Map",
+    "addLink": "Add link",
+    "soon": "coming soon",
+    "comingSoon": "Coming soon",
     "forYou": "For you",
     "saved": "Saved",
     "me": "Me",

@@ -51,6 +51,7 @@
 
   /* 레이아웃 — 좌우 여백은 여기 한 곳에서만 정한다 */
   --gutter: 20px;
+  --tabbar-h: 0px; /* 하단 메뉴가 있는 화면에서만 64 */
 
   /* ──────────────────────────────────────────
      옛 이름을 새 값에 매핑한다. 화면 코드를 건드리지 않기 위해서다 —
@@ -455,10 +456,20 @@ body {
 
 /* 키보드 포커스 — 마우스 클릭에는 안 보이고 Tab 이동에만 보인다.
    잉크 링 + 흰 오프셋으로 어떤 배경에서도 식별된다 (DS v1 무채색 유지). */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-radius: 4px;
+@layer base {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+:root:has([data-tabbar]) {
+  --tabbar-h: 64px;
+}
+
+/* 위에 붙는 탭 아래로 포커스가 숨지 않게 */
+:root:has([data-sticky-tabs]) {
+  scroll-padding-top: 3rem;
 }
 
 /* 모션 감소 설정 존중 — 등장 애니메이션을 최종 상태로 즉시 고정한다.

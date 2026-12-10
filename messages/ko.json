@@ -46,7 +46,40 @@
     "removedToast": "저장을 해제했어요",
     "undo": "되돌리기"
   },
+  "home": {
+    "weatherCity": "부산",
+    "weatherTemp": "18°",
+    "search": "검색",
+    "tabs": {
+      "pick": "사이로 Pick",
+      "trend": "트렌드",
+      "nearby": "내 주변",
+      "talk": "사이로톡"
+    },
+    "soonBody": "지금은 사이로 Pick만 볼 수 있어요",
+    "hero": {
+      "title": "인기 게시글",
+      "places": "장소 {count}곳"
+    },
+    "categories": {
+      "market": "시장",
+      "cafe": "카페",
+      "food": "맛집",
+      "sea": "바다",
+      "shopping": "쇼핑",
+      "culture": "문화·역사",
+      "nightMarket": "야장",
+      "spa": "온천·목욕",
+      "view": "전망·야경",
+      "all": "전체"
+    }
+  },
   "nav": {
+    "home": "홈",
+    "map": "지도",
+    "addLink": "링크 추가",
+    "soon": "준비 중",
+    "comingSoon": "곧 열려요",
     "forYou": "추천",
     "saved": "저장",
     "me": "내 정보",

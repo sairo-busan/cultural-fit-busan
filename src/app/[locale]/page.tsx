@@ -6,6 +6,9 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useHydrated, useStoredSnapshot } from "@/hooks/useStoredSnapshot";
 import { readCf8Code } from "@/lib/storage";
 
+/** 이번 버전은 진단 흐름을 열지 않고 홈으로 보낸다 */
+const DIAGNOSIS_OFF = true;
+
 const STEPS = ["quiz", "character", "places"] as const;
 /** 기본 언어가 한국어라 앞에 둔다 */
 const LOCALE_ORDER = ["ko", "en"] as const;
@@ -25,10 +28,10 @@ export function LandingPage() {
   const cf8Code = useStoredSnapshot(readCf8Code, null);
 
   useEffect(() => {
-    if (cf8Code) router.replace("/feed");
+    if (DIAGNOSIS_OFF || cf8Code) router.replace("/home");
   }, [cf8Code, router]);
 
-  if (!hydrated || cf8Code) return <div className="flex-1" />;
+  if (!hydrated || cf8Code || DIAGNOSIS_OFF) return <div className="flex-1" />;
 
   return (
     <div className="animate-fade-in flex flex-1 flex-col">
