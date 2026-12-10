@@ -2,21 +2,24 @@ import { AppHeader } from "./AppHeader";
 import { BottomTabBar } from "./BottomTabBar";
 
 /**
- * 하단 탭 세 화면이 공유하는 껍데기 — 로고 헤더 · 좌우 여백 · 탭바.
+ * 하단 메뉴 화면이 공유하는 껍데기 — 로고 헤더 · 좌우 여백 · 탭바.
  *
  * 데이터를 모르는 층이라 로딩 상태가 없다. 그래서 본문이 스켈레톤으로 바뀌어도
  * 헤더와 탭바는 깜빡이지 않는다.
  *
- * `pb-20` 은 고정된 탭바 높이만큼 목록 끝을 띄우는 값이다. 탭바 자체가 안전영역
- * 인셋을 따로 먹으므로 여기서 더하지 않는다.
- *
  * 폭은 탭바와 같은 `max-w-screen-sm` — 넓은 화면에서 헤더 · 본문 · 탭바가 한 기둥에 선다.
  */
-export function TabScreen({ children }: { children: React.ReactNode }) {
+export function TabScreen({
+  children,
+  header = <AppHeader logo />,
+}: {
+  children: React.ReactNode;
+  header?: React.ReactNode;
+}) {
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-screen-sm flex-col pb-20">
-      <AppHeader logo />
-      <div className="screen flex-1">{children}</div>
+    <div className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom,0px)+3rem)]">
+      {header}
+      <div className="screen flex flex-1 flex-col">{children}</div>
       <BottomTabBar />
     </div>
   );
