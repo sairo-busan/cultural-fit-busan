@@ -29,6 +29,7 @@
 | 버튼 | 공통 컴포넌트 없음. 화면마다 `<button>` 에 직접 스타일(59곳) | 한 크기 48 · `--r-lg` · `text-body` Medium. 주 · 보조 · 글자 3종 |
 | 토스트 | 잉크 92% · 뒤 흐림 · `ds-body-2` · 하단 68(56 + 12) 고정 · 메뉴 없는 화면도 같은 위치 · 항상 자동으로 닫힘 · 동작이 남아도 새 토스트로 덮음 | 잉크 불투명 · `text-label` Medium · 하단 메뉴 위 8 (없으면 시스템 영역 위 8) · 닫는 규칙과 덮지 않는 규칙(DESIGN.md 「Feedback」 절) |
 | 빈 화면 | 제목 `ds-title-1` · 버튼 필수 · 버튼 자체 스타일 | 제목 `text-title-3` Bold · 버튼은 동작이 있을 때만 |
+| 포커스 | `globals.css` 공통 포커스 규칙이 `@layer` 밖이라 유틸리티를 이긴다. 포커스 때 `rounded-*` 가 4px 로 바뀌고 잉크 면 위 흰 링이 안 먹는다 | 유틸리티로 덮을 수 있다. 잉크 면 위 포커스는 흰색 2 · 간격 2 |
 
 ---
 
@@ -47,6 +48,7 @@
   - 하단 메뉴 높이는 006이 `:root` 의 CSS 변수 `--tabbar-h` 로 넘긴다. 하단 메뉴가 있으면 56px, 없으면 0. 007은 `var(--tabbar-h, 0px)` 로 읽기만 한다
   - `globals.css` · DESIGN.md · `AppHeader` · `BottomTabBar` · `TabScreen` · `ConfirmDialog` · 바텀시트는 006이 고친다
   - `show(message, options)` 호출 모양은 그대로 둔다
+  - 공통 포커스 규칙은 006이 `@layer base` 로 옮기고 `border-radius: 4px` 를 뺀다. 006 머지 뒤 `Button` 의 `focus-visible:rounded-(--r-lg)!` 를 지우고 흰 링 두 클래스는 `!` 만 뗀다. `Toast` 의 동작 · 닫기 버튼도 같다
 
 ---
 

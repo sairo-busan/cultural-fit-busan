@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * 잠깐 떴다 사라지는 알림.
  *
  * 질문을 담지 않는다 — 몇 초 뒤 없어지므로 답할 틈이 없다. 할 일이 있으면
  * 서술 + 버튼 하나로 준다("저장한 곳에 담았어요 · 보기").
- *
- * 액션이 링크가 아니라 버튼인 이유 — 이동과 되돌리기를 한 모양으로 두기
- * 위해서다. 둘을 나누면 타입도 렌더도 두 갈래가 된다.
  */
 
 export type ToastAction = {
@@ -22,20 +21,28 @@ type ToastProps = {
   message: string;
   action?: ToastAction;
   duration?: number;
+  /** true 면 닫기 · 동작을 누를 때까지 남는다 */
+  persist?: boolean;
   onClose: (id: string) => void;
 };
+
+const ON_INK =
+  "grid min-h-12 min-w-12 shrink-0 place-items-center px-2 focus-visible:outline-white! focus-visible:-outline-offset-4!";
 
 export function Toast({
   id,
   message,
   action,
   duration = 3000,
+  persist,
   onClose,
 }: ToastProps) {
+  const t = useTranslations("toast");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     requestAnimationFrame(() => setVisible(true));
+    if (persist) return;
 
     const timer = setTimeout(() => {
       setVisible(false);
@@ -43,28 +50,41 @@ export function Toast({
     }, duration);
 
     return () => clearTimeout(timer);
-  }, [id, duration, onClose]);
+  }, [id, duration, persist, onClose]);
 
   return (
     <div
-      role="status"
-      className={`pointer-events-auto flex max-w-sm items-center gap-4 rounded-xl bg-ink/92 px-5 py-3 backdrop-blur-sm transition-all duration-300 ${
+      className={`pointer-events-auto flex min-h-12 w-full max-w-88 items-center gap-2 rounded-(--r-lg) bg-ink px-4 text-label font-medium text-white transition-all duration-300 ${
         visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       }`}
     >
-      <p className="ds-body-2 min-w-0 flex-1 text-white">{message}</p>
+      <p className="min-w-0 flex-1 py-3">{message}</p>
 
-      {action && (
-        <button
-          type="button"
-          onClick={() => {
-            action.onAct();
-            onClose(id);
-          }}
-          className="ds-caption -my-2 -mr-2 shrink-0 px-2 py-2 font-bold text-white underline underline-offset-4"
-        >
-          {action.label}
-        </button>
+      {(action || persist) && (
+        <div className="-mr-2 flex shrink-0">
+          {action && (
+            <button
+              type="button"
+              onClick={() => {
+                action.onAct();
+                onClose(id);
+              }}
+              className={`${ON_INK} font-bold`}
+            >
+              {action.label}
+            </button>
+          )}
+          {persist && (
+            <button
+              type="button"
+              onClick={() => onClose(id)}
+              aria-label={t("close")}
+              className={ON_INK}
+            >
+              <X size={20} strokeWidth={1.5} aria-hidden />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
