@@ -61,20 +61,33 @@ export function SavedContent() {
   const { places: saved, toggle } = useSavedPlaces();
 
   /**
-   * 장소 상세는 한 번만 받아 둔다. 저장을 해제해도 다시 부르지 않는다 —
-   * 목록은 아래에서 `saved` 로부터 매번 다시 만들어지므로, 해제한 행은 저절로
-   * 빠진다. 예전에는 토글할 때마다 배열에서 손으로 걸러냈다.
+   * 저장한 장소의 상세를 **저장한 id 로** 받는다.
+   *
+   * 예전에는 `/api/recommend?limit=120` 을 받아 카탈로그를 만들었다. 그건
+   * `score_board` 에 점수가 있는 118곳뿐이어서, `places` 의 나머지(지금은 상가정보까지
+   * 10만 곳)를 저장하면 **카탈로그에서 못 찾아 행이 조용히 버려졌다** — 저장했다는
+   * 토스트는 떴는데 이 탭에 없는 상태다. 영상 속 장소는 대부분 그쪽이다.
+   *
+   * 저장 id 가 바뀔 때 다시 받는다. 해제만 한 경우 다시 부를 필요는 없지만,
+   * 응답은 이 탭을 열어 둔 동안 거의 캐시에서 온다(`private, max-age=60`).
    */
   const [catalog, setCatalog] = useState<Map<string, RecommendedPlace> | null>(null);
   const [sort, setSort] = useState<SortKey>("recent");
   const [district, setDistrict] = useState<string>(ALL);
 
+  // 배열을 그대로 의존성에 쓰면 매번 새 참조라 무한히 다시 받는다
+  const savedKey = saved.map((s) => s.id).join(",");
+
   useEffect(() => {
     let cancelled = false;
 
     async function run() {
+      if (savedKey === "") {
+        if (!cancelled) setCatalog(new Map());
+        return;
+      }
       try {
-        const res = await fetch(apiUrl("/api/recommend?limit=120"));
+        const res = await fetch(apiUrl(`/api/places/by-ids?ids=${encodeURIComponent(savedKey)}`));
         const all = res.ok ? ((await res.json()) as RecommendedPlace[]) : [];
         if (!cancelled) setCatalog(new Map(all.map((p) => [p.contentId, p])));
       } catch {
@@ -86,7 +99,7 @@ export function SavedContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [savedKey]);
 
   const entries = useMemo<SavedEntry[] | null>(() => {
     if (catalog === null) return null;
