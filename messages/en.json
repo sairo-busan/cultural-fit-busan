@@ -51,6 +51,7 @@
     "weatherTemp": "18°",
     "search": "Search",
     "tabs": {
+      "label": "Home content",
       "pick": "SAIRO Pick",
       "trend": "Trending",
       "nearby": "Nearby",
@@ -128,7 +129,7 @@
     "empty": {
       "title": "Nothing saved yet",
       "body": "Tap the bookmark on a place to save it here. Your saved places stay on this device only.",
-      "action": "Browse recommendations"
+      "action": "Go to home"
     },
     "sortLabel": "Sort by",
     "sort": {

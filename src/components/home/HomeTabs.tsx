@@ -43,6 +43,7 @@ export function HomeTabs({
   return (
     <div
       role="tablist"
+      aria-label={t("label")}
       data-sticky-tabs
       className="sticky top-[env(safe-area-inset-top,0px)] z-10 flex min-h-12 gap-5 overflow-x-auto overflow-y-hidden bg-page whitespace-nowrap shadow-[inset_0_-1px_0_var(--hair)] px-(--gutter)"
     >

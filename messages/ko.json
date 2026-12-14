@@ -51,6 +51,7 @@
     "weatherTemp": "18°",
     "search": "검색",
     "tabs": {
+      "label": "홈 콘텐츠",
       "pick": "사이로 Pick",
       "trend": "트렌드",
       "nearby": "내 주변",
@@ -128,7 +129,7 @@
     "empty": {
       "title": "아직 저장한 곳이 없어요",
       "body": "마음에 드는 곳의 북마크를 누르면 여기에 모입니다. 이 기기에만 저장돼요.",
-      "action": "추천 보러 가기"
+      "action": "홈으로 가기"
     },
     "sortLabel": "정렬 기준",
     "sort": {
