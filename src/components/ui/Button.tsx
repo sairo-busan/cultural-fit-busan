@@ -19,7 +19,7 @@ const SPINNER: Record<Variant, string> = {
 };
 
 const cls = (variant: Variant, className = "") =>
-  `inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-(--r-lg) px-4 text-center text-body font-medium transition-colors ${VARIANT[variant]} ${className}`;
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-(--r-lg) px-4 text-center text-body font-medium transition-colors ${VARIANT[variant]} ${className}`;
 
 type LinkButtonProps = { variant?: Variant } & ComponentProps<typeof Link>;
 type ActionButtonProps = { variant?: Variant; loading?: boolean; href?: undefined } & ComponentProps<"button">;

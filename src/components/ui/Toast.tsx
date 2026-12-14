@@ -45,8 +45,12 @@ export function Toast({
   const left = useRef(duration);
 
   useEffect(() => {
-    if (paused || left.current <= 0) {
+    if (paused) {
       setVisible(false);
+      return;
+    }
+    if (left.current <= 0) {
+      onClose(id);
       return;
     }
     requestAnimationFrame(() => setVisible(true));

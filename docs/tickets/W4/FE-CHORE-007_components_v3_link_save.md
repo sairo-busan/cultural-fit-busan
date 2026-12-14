@@ -74,7 +74,7 @@ Step마다 md 도식을 먼저 보이고, 끝나면 검토 후 다음으로 간�
 │           다른 링크            │  보조 : 흰 면 · sub 테두리 · 눌리면 surface
 └──────────────────────────────┘
             나중에 할게요            글자  : 면 · 테두리 없음 · sub 글자 · 눌리면 surface
-  공통: 높이 48 · r-lg · text-body Medium · 폭은 부모를 따름
+  공통: 높이 48 · r-lg · text-body Medium · 폭은 글자에 맞춤, 세로 목록처럼 부모가 늘리면 채움
 ```
 
 - `variant`: `primary` · `secondary` · `text`

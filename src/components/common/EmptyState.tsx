@@ -18,15 +18,16 @@ export function EmptyState({
     <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
       <p className="text-title-3 font-bold">{title}</p>
       <p className="mt-2 max-w-[30ch] text-body text-sub">{body}</p>
-      {actionLabel && (
-        <div className="mt-6 w-fit">
-          {actionHref ? (
-            <Button href={actionHref}>{actionLabel}</Button>
-          ) : (
-            <Button onClick={onAction}>{actionLabel}</Button>
-          )}
-        </div>
-      )}
+      {actionLabel &&
+        (actionHref ? (
+          <Button href={actionHref} className="mt-6">
+            {actionLabel}
+          </Button>
+        ) : (
+          <Button onClick={onAction} className="mt-6">
+            {actionLabel}
+          </Button>
+        ))}
     </div>
   );
 }
