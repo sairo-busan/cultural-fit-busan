@@ -81,12 +81,14 @@ export function LinkDetail() {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-screen-sm flex-col">
         <AppHeader onBack={() => router.push(`${PATH}/saved`)} />
-        <EmptyState
-          title="저장한 링크를 찾지 못했어요"
-          body="목록에서 지웠거나 다른 기기에서 저장한 링크예요."
-          actionHref={`${PATH}/saved`}
-          actionLabel="저장한 곳 보기"
-        />
+        <div className="screen flex flex-1 flex-col">
+          <EmptyState
+            title="저장한 링크를 찾지 못했어요"
+            body="목록에서 지웠거나 다른 기기에서 저장한 링크예요."
+            actionHref={`${PATH}/saved`}
+            actionLabel="저장한 곳 보기"
+          />
+        </div>
       </div>
     );
   }
