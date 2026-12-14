@@ -10,13 +10,14 @@ import "../globals.css";
 /**
  * 본문 — Pretendard. 한글과 라틴이 한 가족이라 섞여도 크기·굵기가 어긋나지 않는다.
  * 로컬 파일로 둔 것은 Capacitor 오프라인에서 CDN 이 깨지기 때문이다.
- * 굵기는 셋만 쓴다 — 400 본문 · 600 제목 · 700 강조.
+ * 굵기는 400 · 500 · 700. 600은 v2 화면이 옮겨질 때까지 둔다.
  */
 const pretendard = localFont({
   variable: "--font-sans",
   display: "swap",
   src: [
     { path: "../fonts/Pretendard-Regular.subset.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/Pretendard-Medium.subset.woff2", weight: "500", style: "normal" },
     { path: "../fonts/Pretendard-SemiBold.subset.woff2", weight: "600", style: "normal" },
     { path: "../fonts/Pretendard-Bold.subset.woff2", weight: "700", style: "normal" },
   ],
