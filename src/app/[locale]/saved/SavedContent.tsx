@@ -164,7 +164,7 @@ export function SavedContent() {
           <p className="ds-title-1">{t("empty.title")}</p>
           <p className="ds-body-2 max-w-[30ch] text-sub">{t("empty.body")}</p>
           <Link
-            href="/feed"
+            href="/home"
             className="ds-title-2 mt-2 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 text-white transition-colors active:bg-primary-press"
           >
             {t("empty.action")}

@@ -46,7 +46,41 @@
     "removedToast": "저장을 해제했어요",
     "undo": "되돌리기"
   },
+  "home": {
+    "weatherCity": "부산",
+    "weatherTemp": "18°",
+    "search": "검색",
+    "tabs": {
+      "label": "홈 콘텐츠",
+      "pick": "사이로 Pick",
+      "trend": "트렌드",
+      "nearby": "내 주변",
+      "talk": "사이로톡"
+    },
+    "soonBody": "지금은 사이로 Pick만 볼 수 있어요",
+    "hero": {
+      "title": "인기 게시글",
+      "places": "장소 {count}곳"
+    },
+    "categories": {
+      "market": "시장",
+      "cafe": "카페",
+      "food": "맛집",
+      "sea": "바다",
+      "shopping": "쇼핑",
+      "culture": "문화·역사",
+      "nightMarket": "야장",
+      "spa": "온천·목욕",
+      "view": "전망·야경",
+      "all": "전체"
+    }
+  },
   "nav": {
+    "home": "홈",
+    "map": "지도",
+    "addLink": "링크 추가",
+    "soon": "준비 중",
+    "comingSoon": "곧 열려요",
     "forYou": "추천",
     "saved": "저장",
     "me": "내 정보",
@@ -95,7 +129,7 @@
     "empty": {
       "title": "아직 저장한 곳이 없어요",
       "body": "마음에 드는 곳의 북마크를 누르면 여기에 모입니다. 이 기기에만 저장돼요.",
-      "action": "추천 보러 가기"
+      "action": "홈으로 가기"
     },
     "sortLabel": "정렬 기준",
     "sort": {
@@ -368,5 +402,8 @@
     "mapFailed": "지도를 불러오지 못했어요",
     "mapNoCoords": "{count}곳은 좌표가 없어 지도에 없어요",
     "mapLabel": "영상 속 장소 지도"
+  },
+  "toast": {
+    "close": "닫기"
   }
 }
