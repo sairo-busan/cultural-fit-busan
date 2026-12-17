@@ -88,7 +88,7 @@ export function PlaceRow({ place, note, saved, onToggleSave }: PlaceRowProps) {
         onToggle={() => onToggleSave(place.contentId)}
         placeName={title}
         onScrim={false}
-        className="-mt-2.5 -mr-3.5"
+        className="-mt-2.5 -mr-[14px]"
       />
     </div>
   );
