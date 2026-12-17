@@ -1,0 +1,227 @@
+# DB 정의서
+
+MongoDB · 데이터베이스 `cultural_fit_busan`. 건수는 2026-12-16 실측.
+
+**연결 주의** — 연결 문자열의 기본 데이터베이스가 비어 있다. 스크립트에서 `client.db()` 를 그냥 부르면 빈 데이터베이스를 잡으므로 **`client.db("cultural_fit_busan")` 처럼 이름을 반드시 적는다.**
+
+---
+
+## 컬렉션 한눈에
+
+| 컬렉션 | 건수 | 무엇 | 쓰는 기능 |
+|---|---|---|---|
+| `places` | **101,981** | 장소 전수 (관광공사 2,239 + 상가정보 99,742) | FN-010~015 · 전 화면 |
+| `score_board` | 118 | CF8 적합도 점수 · 반려동물 | FN-002 추천 |
+| `place_info` | 120 | 장소 해설 · 도슨트 음성 | 장소 상세 |
+| `place_by_cf8` | 952 | CF8 유형별 추천 사유 | FN-002 |
+| `placeTags` | 49 | 수작업 태깅 (혼잡도 · 체류시간 등) | FN-002 |
+| `curated_videos` | 11 | 승인된 영상과 영상 속 장소 | FN-023 · 030 |
+| `curations` | 3 | 에디터가 쓴 큐레이션 글 | FN-040 |
+
+**점수 · 해설이 있는 장소는 전체의 0.1% 다.** 저장 · 영상 속 장소는 대부분 점수가 없는 쪽이므로, **점수 있는 장소만 전제하는 조회를 만들면 안 된다** (FN-012 가 고친 버그가 그것이다).
+
+---
+
+## `places`
+
+장소의 최소 단위. `_id` 는 문자열이고 **출처에 따라 모양이 다르다.**
+
+| 출처 | `_id` | 예 |
+|---|---|---|
+| 관광공사 TourAPI | 접두사 없음 (`contentId`) | `126079` |
+| 상가(상권)정보 | `sdsc:` + `bizesId` | `sdsc:MA010120220809805609` |
+
+**접두사를 기존 장소에 붙이지 않는다.** 붙이면 기기에 저장된 id 와 `place_info` · `score_board` · `place_by_cf8` 의 키가 전부 깨진다.
+
+### 공통 필드
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `_id` | string | O | 위 규칙 |
+| `title` | string | O | 장소명. 상가정보는 `상호명 + 지점명` 을 합쳐 넣는다 |
+| `addr1` | string | O | 주소 |
+| `addr2` | string | | 상세 주소 |
+| `mapX` / `mapY` | string | O | 경도 / 위도 — **WGS84** |
+| `contentTypeId` | string | O | 관광 유형 코드 (음식 39 · 쇼핑 38 · 숙박 32 · 레포츠 28) |
+| `firstImage` | string | | 대표 사진. **상가정보는 전부 빈 값** |
+| `tel` | string | | 전화번호. 상가정보는 빈 값 → FN-015 가 채운다 |
+| `homepage` | string | | |
+| `overview` · `info` | string | | 소개 |
+| `syncedAt` | Date | O | 적재 시각 |
+
+### 상가정보 전용
+
+| 필드 | 설명 |
+|---|---|
+| `source` | `"sdsc"` |
+| `bizesId` | 상가업소번호 (원본 PK) |
+| `branchName` | 지점명 |
+| `indsLclsNm` · `indsMclsNm` · `indsSclsNm` | 업종 대 · 중 · 소분류명 |
+| `ksicNm` | 표준산업분류명 |
+| `signguNm` · `adongNm` | 시군구 · 행정동 |
+
+### 관광공사 전용
+
+`areaCode` `sigunguCode` `lDongRegnCd` `lDongSignguCd` `lclsSystm1~3` `operationInfo` `accessibilityInfo` `barrierFree` `petFriendlyApi` `addrEn` `images` `imageSources` `modifiedTime` `cpyrhtDivCd`
+
+### 추가 예정 (FN-013 · 014 · 015)
+
+| 필드 | 타입 | 출처 | 설명 |
+|---|---|---|---|
+| `salesStatus` | string | 식품 인허가 `SALS_STTS_NM` | `영업/정상` · `폐업` |
+| `salesStatusCode` | string | `SALS_STTS_CD` | `01` 등 |
+| `closedAt` | string | `CLSBIZ_YMD` | 폐업일자 |
+| `tel` (갱신) | string | `TELNO` | 약 40% 채움 |
+| `bizType` | string | `BZSTAT_SE_NM` | 업태 (한식 · 커피숍 · 편의점) |
+| `licenseSyncedAt` | Date | — | 인허가 대조 시각 |
+
+**좌표는 가져오지 않는다.** 식품 인허가의 `CRD_INFO_X/Y` 는 WGS84 가 아니라 TM(EPSG:5174)이고, 상가정보에서 이미 WGS84 를 받았다.
+
+---
+
+## `curated_videos`
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `_id` | string | O | 유튜브 영상 ID |
+| `placeIds` | string[] | O | 영상에 나온 순서. **비면 노출하지 않는다** |
+| `category` | string | | 분류 |
+| `embeddable` | boolean | | 적재 시점의 임베드 가능 여부. **표시 직전에 다시 확인한다** (작성자가 바꿀 수 있다) |
+| `active` | boolean | O | 내릴 때 지우지 않고 `false` |
+| `pickedAt` | Date | O | 승인 시각 |
+
+제목 · 썸네일 · 조회수 · 길이는 **넣지 않는다.** 유튜브에서 표시할 때마다 받는다(50건에 쿼터 1).
+
+### 추가 예정 (FN-025 · 026)
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `provider` | string | `"youtube"` · `"instagram"` |
+| `externalId` | string | 인스타는 shortcode. `_id` 는 `ig:<shortcode>` 꼴로 둔다 |
+
+**숏폼 · 롱폼 구분은 필드로 두지 않는다.** 유튜브가 돌려주는 재생 틀 비율로 매번 판정한다 — 저장해 두면 작성자가 영상을 바꿨을 때 어긋난다.
+
+---
+
+## `curations`
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `_id` | string | O | 주소에 쓰는 글자 id (`dadaepo-sunset`). `^[a-z0-9-]{1,64}$` |
+| `title` | string | O | |
+| `summary` | string | O | 카드 한 줄 |
+| `body` | string[] | O | 단락 배열. **마크다운을 쓰지 않는다** — 화면마다 파서가 필요해진다 |
+| `coverImage` | string \| null | O | |
+| `placeIds` | string[] | O | 글에 나온 순서 |
+| `category` | string \| null | O | 홈 카테고리바와 잇는다 |
+| `author` | string \| null | O | |
+| `publishedAt` | Date | O | |
+| `hero` | boolean | O | 홈 히어로에 올릴 글 |
+| `active` | boolean | O | |
+
+### 추가 예정 (12/17 소피 요청 · FN-045 · 046 · 047)
+
+| 필드 | 타입 | REQ | 설명 |
+|---|---|---|---|
+| `blocks` | object[] | REQ-055 | 본문을 문단 · 사진 · 장소 카드가 섞인 배열로 바꾼다 (아래) |
+| `updatedAt` | Date | REQ-056 | 수정일. **`publishedAt` 과 따로 둔다** — 최근 업데이트순 정렬이 이걸 쓴다 |
+| `tags` | string[] | REQ-056 | 자유 태그 |
+| `areaNames` | string[] | REQ-056 | 동네 이름 (「초량」 · 「남포」). `places.adongNm` 에서 뽑아 채울 수 있으나 글이 장소 없이 동네를 말할 수도 있어 **글에 직접 적는다** |
+| `authorId` | string | REQ-057 | `authors._id` 를 가리킨다. 기존 `author`(이름 문자열)는 당분간 같이 둔다 |
+
+**`body` 를 `blocks` 로 바꾸는 방법** — 지금은 `body`(문단 배열)와 `placeIds`(장소 배열)가 따로라서 **「3번째 문단 뒤에 이 장소」를 적을 자리가 없다.** 배열에 위치를 섞는다.
+
+```
+blocks: [
+  { type: "p",     text: "부산역 광장에 서면 …" },
+  { type: "place", placeId: "sdsc:MA0101…" },
+  { type: "p",     text: "초량로13번길 26번지에 …" },
+  { type: "image", url: "https://…", caption: "초량 돼지국밥 골목" }
+]
+```
+
+| | |
+|---|---|
+| **마크다운은 쓰지 않는다** | 위 규칙 그대로다. `type` 으로 나누면 화면마다 파서가 필요 없다 |
+| **`placeIds` 는 남긴다** | 지우면 REQ-076(장소로 거꾸로 찾기) 질의가 블록 배열을 훑어야 한다. `blocks` 를 저장할 때 `placeIds` 를 같이 계산해 넣는다 |
+| **기존 글 3편** | `body` 를 `{type:"p"}` 로 감싸면 그대로 옮겨진다. 한 번만 돌리는 변환이다 |
+| **`body` 를 언제 뺄지** | 화면이 `blocks` 를 쓰기 시작한 뒤. 그전까지 둘 다 쓴다 |
+
+---
+
+## `authors` — 만들어야 한다 (REQ-057 · FN-047)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `_id` | string | O | 주소에 쓰는 글자 id (`erin`). `^[a-z0-9-]{1,64}$` |
+| `name` | string | O | 표시 이름 |
+| `avatar` | string \| null | O | 프로필 사진 주소 |
+| `bio` | string \| null | O | 소개 |
+| `active` | boolean | O | |
+
+**쓴 글 목록은 필드로 두지 않는다.** `curations` 를 `authorId` 로 조회한다 — 글을 쓸 때마다 두 군데를 고치면 어긋난다.
+
+---
+
+## `courses` — 만들어야 한다 (REQ-044 · 045 · 046 · FN-054)
+
+12/17 에 REQ-044 가 확정돼서 모양이 나왔다. **저장과 완전히 분리된 테이블이다** — 코스에 담아도 `savedPlaces` 를 건드리지 않고, 반대도 마찬가지다.
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `_id` | string | O | |
+| `title` | string | O | |
+| `items` | object[] | O | `{ placeId, day, order }` — 일차와 순서 |
+| `updatedAt` | Date | O | |
+
+**로그인 전까지 서버에 두지 않는다** (REQ-046). 저장과 같이 기기 안(`localStorage`)에 둔다. 위 모양은 나중에 서버로 옮길 때 쓸 것을 미리 정해 둔 것이고, 기기 안에서도 같은 모양을 쓴다.
+
+`day` 와 `order` 를 따로 두는 이유 — 사용자가 2일차 3번째를 1일차 끝으로 옮길 때, 통짜 순서 하나만 있으면 일차 경계를 매번 다시 계산해야 한다.
+
+---
+
+## `score_board` · `place_info` · `place_by_cf8` · `placeTags`
+
+CF8 추천 쪽 컬렉션. 전부 `placeId` 로 `places._id` 를 가리킨다. 이번 범위에서 바꾸지 않는다.
+
+| 컬렉션 | 키 | 주요 필드 |
+|---|---|---|
+| `score_board` | `placeId` | 3축 점수 · 계절 · 시간대 · 날씨 · 동반자 점수 · `petAllowed` · `petCondition` |
+| `place_info` | `placeId` | `placeDesc` · `guideSimpleKo/En` · `guideDetailKo/En` · `audioUrl*` · `audioMarks*` |
+| `place_by_cf8` | `cf8Code` + `placeId` | `recommendationReason` (한 · 영) |
+| `placeTags` | `contentId` | 혼잡도 · 체류시간 · 좌석 · 매운맛 · 영어 지원 등 수작업 태깅 |
+
+---
+
+## 인덱스 — **지금 `_id` 뿐이다**
+
+모든 컬렉션에 `_id_` 인덱스 하나만 있다. `places` 가 101,981건이라 아래 질의는 전수 훑기가 된다.
+
+| 질의 | 쓰는 곳 | 필요한 인덱스 |
+|---|---|---|
+| `title` 앞가지 일치 | FN-024 주소로 좁히기 · 장소 검색 | `places.title` |
+| 좌표 범위 | 지도 · 근처 장소 · **FN-034 지도 이동 시 영상 재조회** | `places` 를 **2dsphere** 로 (아래) |
+| `source` + 업종 | 운영 집계 | `places.source`, `places.indsLclsNm` |
+| `salesStatus` | FN-014 폐업 거르기 | `places.salesStatus` |
+| `placeIds` 로 거꾸로 찾기 | **FN-063 장소에 나온 영상 · 글** | `curated_videos.placeIds` · `curations.placeIds` (멀티키) |
+| 최근 업데이트순 | REQ-051 홈 목록 | `curations.updatedAt` |
+| 글쓴이의 글 목록 | FN-047 프로필 | `curations.authorId` |
+
+**거꾸로 찾기는 지금 빠르다** — `curated_videos` 11건 · `curations` 3건에서 13ms · 11ms 다(2026-12-17 실측). 건수가 적어서지 인덱스가 있어서가 아니다. 글이 수백 편이 되기 전에 멀티키 인덱스를 걸어 둔다.
+
+**좌표는 `mapX`/`mapY` 두 개보다 2dsphere 가 맞다.** 지도 이동마다 사각 범위로 찾는데(REQ-077), 분리된 두 인덱스로는 한쪽만 쓰고 나머지는 훑는다. 다만 지금 `mapX`/`mapY` 는 **문자열**이라 숫자 좌표 배열 필드를 따로 만들어야 한다 — 기존 필드는 건드리지 않고 `loc: { type: "Point", coordinates: [경도, 위도] }` 를 더한다.
+
+**FN-013 을 하기 전에 인덱스를 먼저 건다.** 폐업 대조가 10만 건 갱신이라 인덱스 없이 돌리면 오래 걸린다.
+
+---
+
+## 만들지 않은 테이블
+
+12/07 에 정했으나 서버에 두지 않은 것. 이유는 REQ-061~064 에 있다 (요구사항 정의서는 레포 밖, README 참조).
+
+| 테이블 | 무엇 | 언제 만드나 |
+|---|---|---|
+| 링크 업로드 영상 | 원본 URL · 시간 · 사용자 id · 영상 속 장소 | FN-070 로그인 뒤 (FN-074) |
+| 좋아요 | 사용자 id · 영상 id | 같음 |
+| ~~코스~~ | ~~장소 id 여러 개 + 순서~~ | **12/17 REQ-044 확정으로 풀림** → 위 `courses` 참조 |
+| `authors` | 글쓴이 프로필 | **12/17 소피 요청** → 위 `authors` 참조 |

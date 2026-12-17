@@ -1,0 +1,282 @@
+# API 명세서
+
+Next.js App Router · 전부 `GET`. 상태를 바꾸는 API 는 아직 없다 (저장은 기기 안에서 한다).
+
+**공통**
+
+| | |
+|---|---|
+| 기본 경로 | 웹 `https://cultural-fit-busan.vercel.app` · 앱은 같은 서버를 다른 출처에서 부른다 |
+| CORS | `next.config.ts` 가 `/api/:path*` 전체에 자동 적용. 라우트마다 적지 않는다 |
+| 앱 빌드 | `BUILD_TARGET=app` 이면 `output: "export"` 라 `/api/*` 가 빌드에 들어가지 않는다. 앱은 웹 서버의 API 를 부른다 |
+| 오류 | `{ "error": "사람이 읽는 한국어 문장" }` |
+| 커스텀 헤더 | 쓰지 않는다 — 앱이 다른 출처라 `Access-Control-Expose-Headers` 없이는 못 읽는다. 필요한 값은 본문에 담는다 |
+
+**상태 코드**
+
+| 코드 | 뜻 |
+|---|---|
+| 400 | 파라미터가 틀렸다 |
+| 404 | 없는 자원 · 또는 꺼진 실험 기능 |
+| 500 | 서버 설정 문제 (키 없음 등) |
+| 502 | 외부 API 가 실패했다 |
+
+---
+
+## 장소
+
+### `GET /api/places/by-ids` — 저장한 id 로 장소 조회
+
+`FN-012` · PR #72
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `ids` | O | 쉼표로 구분. **최대 300개**. `^[A-Za-z0-9:_-]{1,64}$` 아닌 값은 조용히 버린다 |
+
+- 요청 순서를 그대로 유지해 돌려준다
+- 없는 id 는 빠진다. 호출한 쪽이 `ids.length - 응답.length` 로 빠진 개수를 안다
+- 점수 · 해설이 없는 장소는 해당 필드를 `null` 로 채운다 (**빼지 않는다**)
+- `Cache-Control: private, max-age=60` — 쿼리에 저장 id 가 들어가므로 공용 캐시에 두지 않는다
+
+### `GET /api/place/[id]` — 장소 상세
+
+| | |
+|---|---|
+| 경로 | `id` = `places._id` |
+| 404 | 없는 장소 |
+
+### `GET /api/place/nearby` — 근처 장소
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `contentId` | O | 기준 장소 |
+| `limit` | | 기본값 있음 |
+
+### `GET /api/place-search` — 장소 검색 (실험)
+
+`LINK_LAB_ENABLED !== "true"` 이면 **404**.
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `q` | △ | 1~50자 |
+| `id` | △ | 카카오 장소 id 로 한 건 조회 |
+
+### `GET /api/recommend` — CF8 추천
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `contentTypeId` | | 관광 유형 거르기 |
+| `limit` | | |
+
+`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`
+
+**주의** — 이 API 는 `score_board` 에 점수가 있는 **118곳만** 돌려준다. 저장 목록이나 영상 속 장소를 이걸로 만들면 안 된다 (FN-012 가 고친 버그).
+
+---
+
+## 영상
+
+### `GET /api/videos` — 영상 목록
+
+`FN-030` · PR #74
+
+- `curated_videos` 에서 `active: true` 이고 `placeIds` 가 비지 않은 것만
+- 유튜브에서 제목 · 썸네일 · 조회수 · 길이를 받아 합친다 (50건에 쿼터 1 · 서버 메모리 캐시 10분)
+- **임베드 불가 영상은 목록에서 뺀다**
+
+**추가 예정 (FN-025)**
+
+| 파라미터 | 설명 |
+|---|---|
+| `format` | `short` · `long`. 영상 재생 틀 비율로 판정 — 세로 480×853, 가로 480×270 |
+
+### `GET /api/videos/[id]` — 영상 상세
+
+- 목록과 달리 **임베드 불가여도 돌려준다** — 화면에서 원본 링크로 바꿔 보여주기 위해서다
+- 영상 속 장소를 `placeIds` 순서대로 붙여 준다
+
+---
+
+## 큐레이션
+
+### `GET /api/curations` — 큐레이션 목록
+
+`FN-040` · PR #73
+
+| 파라미터 | 설명 |
+|---|---|
+| `hero` | `1` 이면 홈 히어로에 올릴 글만 |
+| `limit` | 최대 50 |
+
+본문(`body`)은 빼고 돌려준다. 카드에 필요한 것만 — `id` `title` `summary` `coverImage` `category` `author` `publishedAt` `placeCount`.
+
+**추가 예정 (FN-046 · 12/17 소피)**
+
+| 파라미터 | 설명 |
+|---|---|
+| `sort` | `updated` 면 수정일 내림차순. **기본값은 `published`** — 기존 호출을 안 깨려면 기본을 바꾸지 않는다 |
+| `tag` | 태그 하나로 거르기 |
+| `area` | 동네 이름으로 거르기 |
+| `author` | 글쓴이 id 로 거르기 (프로필의 「쓴 글」) |
+
+응답에 `updatedAt` `tags` `areaNames` `authorId` 가 는다.
+
+### `GET /api/curations/[id]` — 큐레이션 상세
+
+| | |
+|---|---|
+| 경로 | `id` = `^[a-z0-9-]{1,64}$` |
+| 응답 | 목록 필드 + `body` (단락 배열) + `places` (글에 나온 순서) |
+
+**추가 예정 (FN-045 · 12/17 소피)** — 응답에 `blocks` 가 는다. 문단 · 사진 · 장소 카드가 **나오는 순서대로** 섞인 배열이다.
+
+```json
+"blocks": [
+  { "type": "p",     "text": "부산역 광장에 서면 …" },
+  { "type": "place", "placeId": "sdsc:MA0101…", "place": { "title": "…", "addr1": "…" } },
+  { "type": "image", "url": "https://…", "caption": "초량 돼지국밥 골목" }
+]
+```
+
+`type: "place"` 블록에는 **장소를 통째로 붙여 보낸다.** 화면이 블록마다 장소를 따로 부르면 글 하나에 요청이 열 번 간다. `body` 와 `places` 는 화면이 `blocks` 로 옮겨갈 때까지 같이 돌려준다.
+
+---
+
+## 외부 API 프록시
+
+### `GET /api/tour` — 관광공사 TourAPI
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `op` | O | 허용 목록에 있는 오퍼레이션만 |
+
+키는 서버에만 둔다. 400 = 허용 목록 밖, 502 = 관광공사 실패.
+
+### `GET /api/weather` — 기상청
+
+| 파라미터 | 필수 | 기본 | 설명 |
+|---|---|---|---|
+| `op` | | `ncst` | `ncst` (초단기실황) · `forecast` (단기예보) |
+
+### `GET /api/link-resolve` — 링크에서 장소 후보 뽑기 (실험)
+
+`LINK_LAB_ENABLED !== "true"` 이면 **404**.
+
+| 파라미터 | 필수 | 설명 |
+|---|---|---|
+| `url` | O | **https 만** 받는다 |
+
+### `GET /api/health`
+
+살아 있는지 확인. 실패 시 500.
+
+---
+
+## 추가 예정
+
+### 인스타 임베드 (FN-026)
+
+서버에 라우트를 두지 않고 **주소만 만들어 화면에서 iframe 으로 띄우는 쪽**을 먼저 본다.
+
+```
+https://www.instagram.com/reel/<shortcode>/embed/captioned/
+https://www.instagram.com/p/<shortcode>/embed/captioned/
+```
+
+| | |
+|---|---|
+| 인증 | 필요 없다 (2026-06-15 Meta 변경) |
+| oEmbed 를 쓸 경우 | `GET https://graph.facebook.com/v23.0/instagram_oembed?url=<게시물 주소>` · 엔드포인트당 시간당 1,000회 |
+| 응답에 있는 것 | 임베드 HTML · `width` · `type` |
+| 응답에 **없는 것** | 캡션 · 작성자 이름 · 썸네일 주소 (2025-11-03 에 빠졌다) |
+| 캡션 | **서버에서도 브라우저에서도 코드로 읽을 수 없다.** iframe 이 보내는 `postMessage` 는 `LOADING` · `MEASURE` · `MOUNTED` 뿐이고 캡션이 없다. `contentDocument` 는 다른 출처라 `null` |
+| 높이 | `MEASURE` 로 높이가 오므로 하드코딩하지 않고 그 값을 쓴다 (390px 에서 1,108px) |
+| 화면 주의 | 캡션을 켜면 390px 에서 높이 1,243px. 인스타 자체 좋아요 · 댓글 버튼이 같이 들어오고 지울 수 없다. `/embed/` (captioned 없이) 는 영상만 |
+
+**쓰지 않는 것** — `?__a=1`, `/api/v1/media/...`, GraphQL 같은 비공개 엔드포인트. 약관 위반이고 REQ-017 과 어긋난다.
+
+### 인스타 캡션 (FN-027)
+
+**게시물 주소의 공개 Open Graph 메타태그**에서 읽는다. 인증 · 토큰 없이 HTTP 200.
+
+```
+GET https://www.instagram.com/reel/<shortcode>/
+GET https://www.instagram.com/p/<shortcode>/
+```
+
+| 메타태그 | 담긴 것 |
+|---|---|
+| `og:description` · `description` | `<좋아요> likes, <댓글> comments - <계정> on <날짜>: "<캡션 전문>"` |
+| `og:title` | `<계정 표시명> on Instagram: "<캡션 전문>"` |
+| `og:image` | 대표 사진 주소 (인스타 CDN) |
+| `og:url` | 정규 주소 (`/<계정>/reel/<shortcode>/`) |
+
+실측(2026-12-16) — 릴스 404자 · 카드 게시물 674자, **둘 다 캡션 끝까지 잘리지 않았다.** 카드 게시물은 `📍` 15개(상호 + 지번주소)가 전부 들어 있었다.
+
+| | |
+|---|---|
+| 응답 크기 | 약 700KB (메타태그만 쓰고 버린다) |
+| 쓰는 곳 | `/api/link-resolve` 가 인스타 링크를 받았을 때 |
+| 저장 | **캡션 원문을 저장하지 않는다.** 장소명 · 주소만 뽑고 버린다 (REQ-033 조건 — 요구사항 정의서는 레포 밖, README 참조) |
+| `og:image` | 주소만 받고 **우리 서버에 내려받지 않는다.** 사진이 필요하면 공식 임베드로 띄운다 |
+
+
+### 식품 인허가 (FN-013)
+
+적재 스크립트에서만 쓴다. 앱 라우트로 내보내지 않는다.
+
+```
+https://apis.data.go.kr/1741000/general_restaurants/info    일반음식점
+https://apis.data.go.kr/1741000/rest_cafes/info             휴게음식점
+  ?serviceKey=<디코딩 키>&pageNo=1&numOfRows=100&returnType=json
+  &cond[ROAD_NM_ADDR::LIKE]=부산광역시
+  &cond[SALS_STTS_CD::EQ]=01
+```
+
+| 함정 | 증상 |
+|---|---|
+| 경로에 `/info` 를 빼먹음 | `NO_OPENAPI_SERVICE_ERROR` · 코드 12 (「서비스 없음」 이라 적혀 있지만 실제로는 경로 문제) |
+| 인코딩 키(96자)를 그대로 보냄 | `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` · 코드 30. **한 번 풀어서(88자) 보낸다** |
+
+| | |
+|---|---|
+| 쪽당 상한 | 100건 |
+| 부산 영업중 | 일반음식점 41,568 · 휴게음식점 11,050 → 약 530회 호출 |
+| 갱신 | 매일 (2일 전 기준) |
+
+---
+
+### 장소에 나온 영상 · 글 (FN-063 · REQ-076)
+
+`GET /api/places/[id]/related`
+
+| | |
+|---|---|
+| 하는 일 | `curated_videos` 와 `curations` 를 `placeIds` 로 거꾸로 찾는다 |
+| 응답 | `{ videos: [...], curations: [...] }` — 둘 다 카드에 필요한 필드만 |
+| 비용 | 질의 두 번. 11건 · 3건 기준 13ms · 11ms (2026-12-17 실측) |
+| 필요한 것 | 양쪽 `placeIds` 멀티키 인덱스 |
+
+영상 11건 중 **2건 이상에 나오는 장소가 10곳** 있다 — 「관련 영상」이 실제로 여러 개 달리는 장소가 이미 있다는 뜻이다.
+
+### 글쓴이 프로필 (FN-047 · REQ-057)
+
+`GET /api/authors/[id]`
+
+| | |
+|---|---|
+| 응답 | `id` `name` `avatar` `bio` + `curations` (쓴 글 목록) |
+| 필요한 것 | `authors` 컬렉션 · `curations.authorId` 인덱스 |
+
+쓴 글 목록은 `authors` 에 적지 않고 `curations` 를 조회해 만든다 — 두 군데 적으면 어긋난다.
+
+### 지도 범위로 영상 찾기 (FN-034 · REQ-077)
+
+`GET /api/videos?bbox=<서,남,동,북>`
+
+| | |
+|---|---|
+| 하는 일 | 범위 안 장소를 찾고 → 그 장소가 나온 영상을 거꾸로 찾는다 |
+| 필요한 것 | `places` 에 **2dsphere** (지금 `mapX`/`mapY` 는 문자열이라 숫자 좌표 필드를 따로 더해야 한다) |
+| 주의 | 지도를 움직일 때마다 부르면 요청이 쏟아진다. **멈춘 뒤 한 번만** 부르고, 범위를 격자로 끊어 같은 칸이면 다시 안 부른다 |
+| 주의 | 범위가 넓으면 장소가 수만 곳이 된다. 장소를 다 찾지 말고 **영상이 달린 장소만** 추린다 — `curated_videos.placeIds` 를 모아 그 안에서 좌표로 거른다 |
