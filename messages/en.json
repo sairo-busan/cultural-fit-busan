@@ -44,7 +44,16 @@
     "savedToast": "Added to Saved",
     "savedToastAction": "View",
     "removedToast": "Removed from Saved",
-    "undo": "Undo"
+    "undo": "Undo",
+    "sheet": {
+      "order": "Pin {order} in the video",
+      "save": "Save",
+      "saved": "Saved",
+      "kakaoMap": "Open in KakaoMap",
+      "detail": "See details",
+      "close": "Close",
+      "mapFailed": "Could not load the map"
+    }
   },
   "home": {
     "weatherCity": "Busan",

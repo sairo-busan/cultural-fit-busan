@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { SaveButton } from "@/components/place/SaveButton";
 import { districtLabel, districtLabelEn } from "@/lib/placeDisplay";
 import type { RecommendedPlace } from "@/types/place";
@@ -27,9 +26,11 @@ type VideoPlaceRowProps = {
   order: number;
   saved: boolean;
   onToggleSave: (contentId: string) => void;
+  /** 줄을 누르면 장소 시트를 연다 (FE-FEAT-022) */
+  onOpen: () => void;
 };
 
-export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceRowProps) {
+export function VideoPlaceRow({ place, order, saved, onToggleSave, onOpen }: VideoPlaceRowProps) {
   const en = useLocale() === "en";
   const title = en ? (place.titleEn ?? place.title) : place.title;
   const description = en ? place.whyEn : place.whyKo;
@@ -45,9 +46,14 @@ export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceR
 
   return (
     <div className="flex items-start gap-3 py-3.5">
-      <Link
-        href={`/place/${place.contentId}`}
-        className="flex min-w-0 flex-1 items-start gap-3 transition-opacity active:opacity-70"
+      {/*
+        다른 화면으로 가지 않고 시트를 연다 — 영상이 계속 재생돼야 하고, 상가정보
+        장소는 `/place/[id]` 로 보내면 거의 빈 화면이 된다 (FE-FEAT-022)
+      */}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-start gap-3 text-left transition-opacity active:opacity-70"
       >
         {/*
           번호는 글자이지 장식이 아니다 — 영상에서 찾을 자리를 가리킨다.
@@ -62,14 +68,14 @@ export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceR
           {where && <p className="ds-caption mt-0.5 truncate text-sub">{where}</p>}
           {description && <p className="ds-body-2 mt-1 line-clamp-2">{description}</p>}
         </div>
-      </Link>
+      </button>
 
       <SaveButton
         saved={saved}
         onToggle={() => onToggleSave(place.contentId)}
         placeName={title}
         onScrim={false}
-        className="-mt-2 -mr-3.5"
+        className="-mt-2 -mr-[14px]"
       />
     </div>
   );

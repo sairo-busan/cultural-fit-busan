@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/common/AppHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ItemBoundary } from "@/components/common/ItemBoundary";
 import { Skeleton } from "@/components/common/Skeleton";
+import { PlaceSheet } from "@/components/place/PlaceSheet";
 import { VideoPlaceRow } from "@/components/video/VideoPlaceRow";
 import { VideoPlacesMap } from "@/components/video/VideoPlacesMap";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
@@ -45,6 +46,11 @@ export function VideoDetailContent() {
    * 핀을 누르면 그 줄로 스크롤한다 — 장소가 열 곳이면 지도만 봐서는 어느 줄인지 모른다.
    */
   const [selected, setSelected] = useState(-1);
+  /**
+   * 시트를 연 장소의 목록 인덱스. `selected`(지도에서 고른 줄)와 **따로 둔다** —
+   * 핀을 누를 때마다 시트가 덮으면 지도를 못 본다 (FE-FEAT-022 결정).
+   */
+  const [sheetIndex, setSheetIndex] = useState(-1);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const { ids, toggle } = useSavedPlaces();
 
@@ -70,9 +76,10 @@ export function VideoDetailContent() {
     };
   }, [videoId, attempt]);
 
-  // 영상을 바꾸면 고른 것도 지운다
+  // 영상을 바꾸면 고른 것도 시트도 지운다
   useEffect(() => {
     setSelected(-1);
+    setSheetIndex(-1);
   }, [videoId]);
 
   const selectFromMap = useCallback((index: number) => {
@@ -192,12 +199,21 @@ export function VideoDetailContent() {
                   order={i + 1}
                   saved={ids.has(place.contentId)}
                   onToggleSave={toggle}
+                  onOpen={() => setSheetIndex(i)}
                 />
               </ItemBoundary>
             </li>
           ))}
         </ul>
       )}
+
+      <PlaceSheet
+        place={video.places[sheetIndex] ?? null}
+        order={sheetIndex >= 0 ? sheetIndex + 1 : undefined}
+        saved={sheetIndex >= 0 ? ids.has(video.places[sheetIndex].contentId) : false}
+        onToggleSave={toggle}
+        onClose={() => setSheetIndex(-1)}
+      />
     </>,
   );
 }

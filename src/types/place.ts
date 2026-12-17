@@ -43,6 +43,8 @@ export type Place = {
   tel: string | null;
   cpyrhtDivCd: string | null;
   info: PlaceInfoItem[];
+  /** 상가(상권)정보 업종 소분류(247종). TourAPI 장소에는 없다 */
+  industry?: string | null;
 
   // 축제(contentTypeId=15)만 해당, 그 외는 null
   eventStartDate: string | null;
