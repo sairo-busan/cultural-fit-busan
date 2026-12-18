@@ -9,7 +9,7 @@ export type LinkProvider = "youtube" | "kakaomap" | "navermap" | "googlemap" | "
  * `kind` 로 믿을 만한 정도가 갈린다 — 작성자가 장소로 적은 `pin` · 지도 `map` 이 가장 높고,
  * 음식 이름이 섞이는 `title` · `tag` 가 가장 낮다.
  */
-export type LinkClue = { name: string; evidence: string; kind: "pin" | "stamp" | "tag" | "title" | "map" };
+export type LinkClue = { name: string; evidence: string; kind: "pin" | "stamp" | "tag" | "title" | "map" | "video" };
 
 /** 단축 링크 · 최종 목적지 모두 이 호스트 안에서만 따라간다 */
 const PROVIDER_HOSTS: Record<Exclude<LinkProvider, "other">, string[]> = {
@@ -92,6 +92,11 @@ export function youtubeClues(description: string): LinkClue[] {
   let pinList = false;
 
   const lines = description.split(/\r?\n/).map((l) => l.trim());
+  /**
+   * `📍` 없이 번호만 쓰는 채널이 많다 — "1. 부전시장 / 2. 부산타워 …".
+   * "1. 구독 2. 좋아요" 같은 안내와 가르려고 세 줄 이상 이어질 때만 목록으로 본다.
+   */
+  const numberedList = lines.filter((l) => NUMBERED.test(l)).length >= 3;
 
   for (const [i, line] of lines.entries()) {
     if (line === "" && lines[i - 1] === "") pinList = false;
@@ -120,8 +125,9 @@ export function youtubeClues(description: string): LinkClue[] {
     }
 
     const numbered = line.match(NUMBERED);
-    if (numbered && next.includes("📍")) {
-      const name = clean(numbered[1]);
+    if (numbered && (next.includes("📍") || numberedList)) {
+      // "1. 부전시장 (부산역→부전역, 지하철 12분)" — 괄호 뒤는 가는 길 안내지 이름이 아니다
+      const name = pinName(numbered[1]);
       if (name) clues.push({ name, evidence: `설명 “${line}”`, kind: "pin" });
       continue;
     }
@@ -210,6 +216,29 @@ function dedupe(clues: LinkClue[]): LinkClue[] {
     seen.add(key);
     return true;
   });
+}
+
+/**
+ * 고정 댓글에서 장소 단서를 꺼낸다.
+ *
+ * 설명란과 형식이 다르다 — 댓글은 `📍장소` 아래에 주소 · 운영시간 · 한줄평이 붙는
+ * 묶음이 반복된다. 설명란 쪽 "📍 아래 목록이 오면 머리줄" 규칙을 그대로 쓰면
+ * 장소 이름을 머리줄로 오해해 버리므로, 여기서는 `📍` 줄을 모두 장소로 본다.
+ */
+export function commentClues(text: string): LinkClue[] {
+  const clues: LinkClue[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const pin = /📍\s*(.+)/u.exec(line);
+    if (!pin) continue;
+    // "📍부산 남구 용호동 산197-5" 처럼 주소만 적힌 줄은 이름이 아니다
+    if (ADDRESS.test(pin[1])) continue;
+    const name = pinName(pin[1]);
+    if (name && !clues.some((c) => c.name === name)) {
+      clues.push({ name, evidence: `댓글 “${line}”`, kind: "pin" });
+    }
+  }
+  return clues.slice(0, 30);
 }
 
 /** 본문을 앞에서 `maxBytes` 까지만 읽고 나머지는 받지 않는다 */

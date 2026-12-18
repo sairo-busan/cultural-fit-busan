@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  commentClues,
   detectProvider,
   googlePlaceName,
   isAllowedHost,
@@ -13,6 +14,7 @@ import {
   type LinkProvider,
 } from "@/lib/linkClues";
 import { searchKakao, type KakaoPlace } from "@/lib/kakaoLocal";
+import { scanVideo, VIDEO_SCAN_MAX_SECONDS } from "@/lib/geminiVideo";
 
 const MAX_HOPS = 5;
 /** 링크 하나에서 검색하는 단서 · 돌려주는 후보 수. 타임라인이 15~20줄인 영상이 흔하다 */
@@ -35,7 +37,7 @@ function sharesBigram(a: string, b: string): boolean {
   return false;
 }
 
-const KIND_ORDER: Record<LinkClue["kind"], number> = { pin: 0, map: 0, stamp: 1, title: 2, tag: 3 };
+const KIND_ORDER: Record<LinkClue["kind"], number> = { pin: 0, map: 0, video: 0, stamp: 1, title: 2, tag: 3 };
 
 type ResolveResult = {
   provider: LinkProvider;
@@ -44,6 +46,10 @@ type ResolveResult = {
   /** 출처 영상 썸네일(YouTube). L2 시트 머리에 한 번 보여 준다 */
   thumbnail?: string;
   candidates: Candidate[];
+  /** 후보를 어디서 얻었는지. 화면에 배지로 한 번 보여 준다 */
+  source?: "description" | "comment" | "video";
+  /** 영상을 읽었을 때만. 실험 기록용 — 과금 구조 검토에 쓴다 */
+  scan?: { tokensIn: number; tokensOut: number; ms: number; fps: number; found: number };
   /** 후보가 비었을 때 원인. 화면에는 쓰지 않고 실험 기록용 */
   reason?: string;
 };
@@ -67,6 +73,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "https 링크만 받습니다" }, { status: 400 });
   }
 
+  // 실험용 — `mode=video` 면 설명란을 건너뛰고 영상만 읽는다. 두 경로를 같은 링크로 비교할 때 쓴다
+  const videoOnly = request.nextUrl.searchParams.get("mode") === "video";
+
   const result: ResolveResult = { provider: "other", url: input.href, title: null, candidates: [] };
 
   try {
@@ -76,11 +85,39 @@ export async function GET(request: NextRequest) {
     const videoId = result.provider === "youtube" ? youtubeVideoId(url) : null;
     result.url = videoId ? `https://www.youtube.com/watch?v=${videoId}` : url.href;
 
-    const { title, thumbnail, clues, reason } = await cluesFor(result.provider, url, html);
+    const { title, thumbnail, clues, seconds, from, reason } = await cluesFor(result.provider, url, html);
     result.title = title;
     result.thumbnail = thumbnail;
     result.reason = blocked ? "허용 밖 호스트로 이동해 중단" : reason;
-    result.candidates = await toCandidates(clues);
+    result.candidates = videoOnly ? [] : await toCandidates(clues);
+    if (result.candidates.length) result.source = from ?? "description";
+
+    // 설명란에서 못 찾으면 영상 자체를 읽는다. 설명란이 비어 있는 쇼츠가 흔하다
+    if (!result.candidates.length && videoId) {
+      const scan = await scanVideo(videoId, seconds ?? null);
+      if (scan) {
+        result.scan = scan.usage;
+        result.candidates = await toCandidates(
+          scan.places.map((p) => ({
+            name: p.name,
+            evidence: `영상 ${timecode(p.startSec)} “${p.name}”`,
+            kind: "video" as const,
+          })),
+        );
+        if (result.candidates.length) {
+          result.source = "video";
+          result.reason = undefined;
+        } else if (scan.places.length) {
+          // 영상에서는 찾았는데 카카오에서 부산 장소로 안 붙는다 — 대개 부산 밖 영상이다
+          result.reason = `영상에서 ${scan.places.length}곳을 찾았지만 부산 장소가 아님`;
+        }
+      } else if (seconds != null && seconds > VIDEO_SCAN_MAX_SECONDS) {
+        result.reason = "영상이 길어 자동 인식을 건너뜀";
+      } else {
+        result.reason = "영상 분석 실패";
+      }
+    }
+
     if (!process.env.KAKAO_REST_API_KEY) result.reason ??= "서버 설정 없음";
     if (!result.candidates.length && !result.reason) {
       result.reason = clues.length ? "카카오에서 맞는 곳 없음" : "단서 없음";
@@ -91,6 +128,51 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(result);
+}
+
+/**
+ * 영상 주인이 쓴 댓글에서 장소 단서를 뽑는다. 설명란과 같은 규칙으로 읽는다.
+ * 유튜브 API 에 "고정됨" 표시가 없어 `relevance` 순 앞쪽 + 채널 본인 작성으로 좁힌다.
+ * 댓글을 막아둔 영상은 403 이라 조용히 빈 배열을 돌려준다.
+ */
+async function ownerCommentClues(videoId: string, channelId: string, key: string): Promise<LinkClue[]> {
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&order=relevance` +
+        `&maxResults=20&textFormat=plainText&videoId=${videoId}&key=${key}`,
+      { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
+    if (!res.ok) return [];
+
+    type Thread = {
+      snippet?: {
+        topLevelComment?: {
+          snippet?: { textOriginal?: string; authorChannelId?: { value?: string } };
+        };
+      };
+    };
+    const threads: Thread[] = (await res.json()).items ?? [];
+    const mine = threads
+      .map((t) => t.snippet?.topLevelComment?.snippet)
+      .filter((c) => c?.authorChannelId?.value === channelId)
+      .slice(0, 2); // 고정 댓글은 앞에 온다. 뒤쪽 자문자답까지 긁지 않는다
+
+    // 설명은 단서만 뽑고 버린다 — 댓글도 같다(저장하지 않음)
+    return mine.flatMap((c) => commentClues(c?.textOriginal ?? ""));
+  } catch {
+    return [];
+  }
+}
+
+/** 92 → "1:32" */
+function timecode(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+/** `PT1H2M3S` → 초. 못 읽으면 null */
+function isoSeconds(iso: unknown): number | null {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(typeof iso === "string" ? iso : "");
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : null;
 }
 
 /**
@@ -129,7 +211,16 @@ async function cluesFor(
   provider: LinkProvider,
   url: URL,
   html: string | null,
-): Promise<{ title: string | null; thumbnail?: string; clues: LinkClue[]; reason?: string }> {
+): Promise<{
+  title: string | null;
+  thumbnail?: string;
+  clues: LinkClue[];
+  /** 영상 길이(초). 유튜브만. 영상 분석의 fps 와 길이 상한에 쓴다 */
+  seconds?: number | null;
+  /** 단서를 어디서 얻었는지 — 설명란이 비면 고정 댓글을 본다 */
+  from?: "description" | "comment";
+  reason?: string;
+}> {
   switch (provider) {
     case "youtube": {
       const key = process.env.YOUTUBE_API_KEY;
@@ -138,7 +229,7 @@ async function cluesFor(
       if (!id) return { title: null, clues: [], reason: "영상 ID 없음" };
 
       const res = await fetch(
-        `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&key=${key}`,
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${id}&key=${key}`,
         { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) },
       );
       if (!res.ok) {
@@ -146,13 +237,21 @@ async function cluesFor(
         return { title: null, clues: [], reason: "영상 정보를 받지 못함" };
       }
 
-      const snippet = (await res.json()).items?.[0]?.snippet;
+      const item = (await res.json()).items?.[0];
+      const snippet = item?.snippet;
       if (!snippet) return { title: null, clues: [], reason: "영상 없음" };
+
       // 설명은 단서만 뽑고 버린다(저장하지 않음)
+      const fromDescription = youtubeClues(`${snippet.description ?? ""}`);
+      // 요즘은 설명란 대신 고정 댓글에 장소를 적는 채널이 많다. 설명란이 빌 때만 본다(쿼터 1유닛)
+      const fromComment = fromDescription.length ? [] : await ownerCommentClues(id, snippet.channelId, key);
+
       return {
         title: snippet.title ?? null,
         thumbnail: snippet.thumbnails?.medium?.url ?? snippet.thumbnails?.default?.url,
-        clues: [...youtubeClues(`${snippet.description ?? ""}`), ...titleClues(snippet.title ?? "")],
+        seconds: isoSeconds(item?.contentDetails?.duration),
+        from: fromComment.length ? "comment" : "description",
+        clues: [...fromDescription, ...fromComment, ...titleClues(snippet.title ?? "")],
       };
     }
     case "googlemap": {
@@ -197,9 +296,12 @@ async function searchClue(clue: LinkClue): Promise<Candidate | null> {
   try {
     // 같은 이름의 빌라 · 아파트가 첫 결과로 오는 일이 있다("씨메르") — 주거시설은 건너뛴다
     // 검색 사각형에 김해 일부가 걸친다 — 주소가 부산인 곳만
-    const place = (await searchKakao(clue.name, 5)).find(
+    const usable = (await searchKakao(clue.name, 5)).filter(
       (p) => !RESIDENTIAL.test(p.category ?? "") && p.addr?.startsWith("부산"),
     );
+    // 첫 결과가 이름이 전혀 다른 곳일 때가 있다 — "부산타워" 를 치면 용두산공원이 1위, 부산타워가 2위다.
+    // 이름이 겹치는 곳을 먼저 고르고, 없으면 지금처럼 첫 결과를 쓴다
+    const place = usable.find((p) => sharesBigram(clue.name, p.name)) ?? usable[0];
     if (!place) return null;
     // 단서와 가게 이름이 두 글자도 안 겹치면 엉뚱한 곳이다 — "광복로" → "올리브영 남포점". 영어 단서는 한글 이름과 비교할 수 없어 뺀다
     if (clue.kind !== "map" && /[가-힣]/u.test(clue.name) && !sharesBigram(clue.name, place.name)) return null;
