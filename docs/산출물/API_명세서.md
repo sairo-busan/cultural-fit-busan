@@ -297,6 +297,131 @@ https://apis.data.go.kr/1741000/rest_cafes/info             휴게음식점
 
 피드 형식은 카드가 크고 사진이 들어가며, 목록 형식은 제목 · 장소 수 · 날짜만 쓴다. 한 번에 받아 화면에서 나누면 쓰지도 않는 사진 주소를 10건 분량 더 보내게 되므로 **`view` 로 나눠 보낸다.**
 
+### 응답 계약 — 12/18 확정 · 목업으로 먼저 만든다
+
+**화면은 이 응답이 실제로 돌기를 기다리지 않는다.** 아래 모양을 그대로 목업으로 두고 화면을 전부 만든 뒤, 주소만 갈아 끼운다. 에린은 화면 없이 `curl` 로 검증한다. **둘이 서로를 기다리는 구간을 없애려고 계약을 먼저 박는다.**
+
+계약을 바꿔야 할 일이 생기면 **고치기 전에 서로에게 말한다.** 말없이 필드를 빼거나 이름을 바꾸지 않는다.
+
+**모든 목록 응답은 배열을 그대로 돌려준다.** `{ items: [...] }` 로 감싸지 않는다 — 지금 `GET /api/videos` 가 그렇게 돌고 있어 맞춘다.
+
+#### 1. `GET /api/curations?view=feed&kind=editor&category=<분류>&limit=10`
+
+사이로픽 피드(FN-092) · 카테고리바(FN-094) · 전체 보기(FN-106)가 쓴다. `kind` 기본값이 `editor` 라 홈에서는 생략해도 된다.
+
+```json
+[
+  {
+    "id": "gwangalli-cafe-walk",
+    "title": "광안리에서 커피만 마시고 온 하루",
+    "summary": "바다 보이는 자리부터 골목 로스터리까지 네 곳",
+    "coverImage": "https://…/gwangalli-1.jpg",
+    "category": "cafe",
+    "author": "사이로 에디터",
+    "authorId": "sairo-editor",
+    "publishedAt": "2026-12-10T02:00:00.000Z",
+    "updatedAt": "2026-12-16T05:30:00.000Z",
+    "placeCount": 4,
+    "tags": ["카페", "바다"],
+    "areaNames": ["광안동", "남천동"]
+  }
+]
+```
+
+| 필드 | 없을 수 있나 |
+|---|---|
+| `coverImage` | **`null` 가능** — 사진 없는 글이 있다. 자리를 비워 두지 말고 대체 카드를 그린다 |
+| `category` `author` `authorId` | **`null` 가능** |
+| `tags` `areaNames` | **빈 배열 가능** |
+| 나머지 | 항상 있다 |
+
+#### 2. `GET /api/curations?view=list&...`
+
+목록 형식(FN-093). **`coverImage` 가 아예 안 온다** — 안 쓰는 사진 주소를 10건 분량 보내지 않으려고 뺐다.
+
+```json
+[
+  {
+    "id": "gwangalli-cafe-walk",
+    "title": "광안리에서 커피만 마시고 온 하루",
+    "category": "cafe",
+    "author": "사이로 에디터",
+    "publishedAt": "2026-12-10T02:00:00.000Z",
+    "updatedAt": "2026-12-16T05:30:00.000Z",
+    "placeCount": 4
+  }
+]
+```
+
+#### 3. `GET /api/videos?section=hot&sigungu=<구>&limit=10`
+
+트렌드(FN-096 · 097 · 098). **이 모양은 지금 이미 돈다** — 아래는 실제 응답이다. `section` `sigungu` 만 는다.
+
+```json
+[
+  {
+    "videoId": "KgO3Xk-Ra8k",
+    "title": "그냥 부산에서 살고싶다..",
+    "channelTitle": "미식이",
+    "publishedAt": "2026-11-13T10:37:06Z",
+    "thumbnail": "https://i.ytimg.com/vi/KgO3Xk-Ra8k/maxresdefault.jpg",
+    "duration": "PT20M28S",
+    "isShort": false,
+    "viewCount": 532316,
+    "embeddable": true,
+    "placeCount": 9,
+    "category": null
+  }
+]
+```
+
+| 필드 | 주의 |
+|---|---|
+| `thumbnail` | **`null` 가능** (FN-037) |
+| `category` | **`null` 가능** — 아직 안 붙인 영상 |
+| `duration` | **ISO 8601 문자열**(`PT20M28S`)이다. 초가 아니다. 화면에서 `0:35` 로 바꿔야 한다 |
+| `isShort` | 60초 이하. **세로로 그릴지 가로로 그릴지를 이걸로 정한다** |
+| `embeddable` | `false` 면 플레이어 대신 유튜브 링크를 보인다 |
+
+#### 4. `GET /api/curations/[id]`
+
+글 상세. `blocks` 는 FN-045 로 는다.
+
+```json
+{
+  "id": "gwangalli-cafe-walk",
+  "title": "광안리에서 커피만 마시고 온 하루",
+  "summary": "바다 보이는 자리부터 골목 로스터리까지 네 곳",
+  "coverImage": "https://…/gwangalli-1.jpg",
+  "category": "cafe",
+  "author": "사이로 에디터",
+  "publishedAt": "2026-12-10T02:00:00.000Z",
+  "updatedAt": "2026-12-16T05:30:00.000Z",
+  "body": ["광안리 해변로를 따라 …", "골목으로 한 블록 들어가면 …"],
+  "blocks": [
+    { "type": "p", "text": "광안리 해변로를 따라 …" },
+    { "type": "place", "placeId": "sdsc:MA0101…",
+      "place": { "contentid": "sdsc:MA0101…", "title": "○○커피", "addr1": "부산 수영구 …", "firstImage": null } },
+    { "type": "image", "url": "https://…/2.jpg", "caption": "창가 자리" }
+  ],
+  "places": []
+}
+```
+
+**`body` 와 `blocks` 가 둘 다 온다.** 화면이 `blocks` 로 옮겨가는 동안 `body` 를 지우지 않는다. **새로 만드는 화면은 `blocks` 만 읽는다.**
+
+`type: "place"` 블록에는 장소를 통째로 붙여 보낸다 — 블록마다 장소를 따로 부르면 글 하나에 요청이 열 번 간다.
+
+#### 5. 오류
+
+| 상황 | 응답 |
+|---|---|
+| 없는 id | `404` |
+| 파라미터 형식 오류 | `400` |
+| 외부 API 호출 실패 (유튜브 등) | **`500`** — 「다시 시도」 화면을 띄운다. 빈 배열 `200` 으로 주지 않는다 |
+
+빈 결과는 **`200` 에 빈 배열**이다. 「없음」과 「못 불러옴」을 화면이 구분할 수 있어야 한다.
+
 ### 트렌드 — 키워드 섹션 (FN-096)
 
 `GET /api/videos?section=<키>`
