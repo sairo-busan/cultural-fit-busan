@@ -38,6 +38,32 @@ const MIN_INSIDE = 6;
 /** 「부산 어린이대공원」 처럼 지역명이 앞에 붙은 표기를 벗긴다 */
 const AREA_PREFIX = /^부산(광역시)?\s*/u;
 
+/**
+ * 상호가 아니라 **갈래 이름**인 단서. 길이 규칙으로는 못 거른다 —
+ * 상가(상권)정보에 이 낱말을 그대로 상호로 쓴 가게가 실제로 있어서 `exact` 로
+ * 걸린다. 12/17 소피 리뷰에서 흰여울 영상의 「16:20 편의점」이 동래구의
+ * 「편의점」이라는 가게로 들어가 있었다.
+ *
+ * 영상 설명란은 「편의점」 · 「숙소」처럼 갈래만 적는 줄이 흔하다. 그 줄은 장소를
+ * 가리키지 않으므로 아예 맞추지 않는다.
+ */
+const GENERIC_NAMES = new Set([
+  "편의점",
+  "카페",
+  "숙소",
+  "호텔",
+  "식당",
+  "맛집",
+  "주차장",
+  "화장실",
+  "시장",
+  "해변",
+  "바다",
+  "공항",
+  "지하철",
+  "버스",
+]);
+
 /** 상호 뒤에 붙는 지점 표기. 「모모스커피 부산본점」 ↔ 「모모스커피」 */
 const BRANCH_SUFFIX =
   /(본점|직영점|지점|분점|[가-힣0-9]{1,8}점)$/u;
@@ -91,6 +117,8 @@ export function buildIndex(places: { id: string; name: string }[]): PlaceCandida
 export function matchName(raw: string, index: PlaceCandidate[]): NameMatch | null {
   const key = nameKey(raw);
   if (key.length < 2) return null;
+  // 갈래 이름은 상호가 아니다. 같은 글자를 상호로 쓴 가게가 있어도 맞추지 않는다
+  if (GENERIC_NAMES.has(key)) return null;
 
   const shortest = (list: PlaceCandidate[]) =>
     list.reduce((a, b) => (a.key.length <= b.key.length ? a : b));
