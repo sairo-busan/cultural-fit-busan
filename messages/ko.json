@@ -414,5 +414,9 @@
   },
   "toast": {
     "close": "닫기"
+  },
+  "like": {
+    "add": "{name} 좋아요",
+    "remove": "{name} 좋아요 취소"
   }
 }
