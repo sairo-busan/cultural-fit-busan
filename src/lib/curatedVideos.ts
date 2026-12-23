@@ -12,6 +12,10 @@ import type { RecommendedPlace } from "@/types/place";
  * 12/7 회의 결정 — 트렌드 영상은 **장소가 뽑히는 것만** 넣는다. 그래서 목록에
  * 장소 0곳인 영상이 나오지 않는다. 적재 쪽(`scripts/approve-videos.ts`)이 막고,
  * 여기서도 한 번 더 막는다. 둘 중 하나가 뚫려도 화면에는 안 나온다.
+ *
+ * 유튜브를 부르지 못하면 `YouTubeUnavailableError` 가 여기를 그대로 통과해
+ * 라우트에서 500 이 된다 — 화면은 「다시 시도」를 띄운다. 빈 목록 · 404 로
+ * 바꾸지 않는다(그러면 고칠 수 있는 문제가 「없는 영상」으로 보인다).
  */
 
 export type CuratedVideoDoc = {

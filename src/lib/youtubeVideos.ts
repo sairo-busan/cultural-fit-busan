@@ -49,6 +49,24 @@ type YouTubeItem = {
 
 const cache = new Map<string, { meta: VideoMeta; cachedAt: number }>();
 
+/**
+ * 유튜브를 **부르지 못한** 상태. 「그 영상이 없다」와 다르다.
+ *
+ * 전에는 호출이 실패해도 빈 결과를 돌려줬다. 그러면 키를 잘못 넣었을 때 상세는
+ * 404(「영상을 찾을 수 없어요」), 목록은 빈 배열 200(「영상이 없어요」)이 된다 —
+ * 고칠 수 있는 설정 문제가 **없는 영상**처럼 보인다. 오류로 올려서 이미 만들어 둔
+ * 「다시 시도」 화면이 뜨게 한다.
+ *
+ * 반대로 응답은 왔는데 그 안에 영상이 없는 것(삭제 · 비공개)은 오류가 아니다 —
+ * 그건 지금처럼 결과에서 빠지고, 상세는 404 가 맞다.
+ */
+export class YouTubeUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "YouTubeUnavailableError";
+  }
+}
+
 /** `PT1H2M3S` → 초 */
 export function durationSeconds(iso: string): number {
   const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso);
@@ -87,6 +105,9 @@ function toMeta(item: YouTubeItem): VideoMeta {
 /**
  * id 여러 개의 메타데이터를 받는다. 캐시에 있는 것은 건너뛰고 모자란 것만 부른다.
  * 유튜브가 못 찾은 영상(삭제 · 비공개)은 결과에서 빠진다 — 화면도 같이 빠뜨린다.
+ *
+ * 호출 자체가 실패하면 `YouTubeUnavailableError` 를 던진다. 부르지 못한 것과
+ * 없는 것을 같은 모양으로 돌려주지 않기 위해서다.
  */
 export async function getVideoMeta(videoIds: string[]): Promise<Map<string, VideoMeta>> {
   const key = process.env.YOUTUBE_API_KEY;
@@ -103,7 +124,7 @@ export async function getVideoMeta(videoIds: string[]): Promise<Map<string, Vide
   if (missing.length === 0) return found;
   if (!key) {
     console.error("[youtubeVideos] YOUTUBE_API_KEY 없음 — 영상 메타데이터를 받지 못한다");
-    return found;
+    throw new YouTubeUnavailableError("YOUTUBE_API_KEY 없음");
   }
 
   for (let i = 0; i < missing.length; i += BATCH) {
@@ -116,8 +137,9 @@ export async function getVideoMeta(videoIds: string[]): Promise<Map<string, Vide
     try {
       const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) {
+        // 본문은 남기지 않는다 — 요청 URL 과 본문에 API 키가 섞여 들어갈 수 있다
         console.error(`[youtubeVideos] videos.list ${res.status}`);
-        continue;
+        throw new YouTubeUnavailableError(`videos.list ${res.status}`);
       }
       for (const item of ((await res.json()).items ?? []) as YouTubeItem[]) {
         const meta = toMeta(item);
@@ -125,7 +147,10 @@ export async function getVideoMeta(videoIds: string[]): Promise<Map<string, Vide
         found.set(item.id, meta);
       }
     } catch (error) {
+      if (error instanceof YouTubeUnavailableError) throw error;
+      // 네트워크 끊김 · 타임아웃 · JSON 깨짐. 전부 「부르지 못했다」로 묶는다
       console.error("[youtubeVideos]", error);
+      throw new YouTubeUnavailableError(`videos.list 호출 실패: ${(error as Error).message}`);
     }
   }
 
