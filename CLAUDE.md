@@ -57,16 +57,31 @@ Capacitor + Play Store (Android) · 웹은 Vercel
 
 ## 디자인 시스템
 
-에디토리얼 잡지 스타일 (stayfolio 참조)
+에디토리얼 잡지 스타일 (stayfolio 참조). **색 · 서체는 `src/app/globals.css` 가 정본이다** — 여기 표를 두지 않는다. 값이 바뀌어도 문서가 따라가지 못해 9월 값이 남아 있었다 (소피 #64 지적).
 
-| 토큰 | 값 |
-|---|---|
-| bg | `#FFFFFF` |
-| text | `#111213` |
-| primary (잉크) | `#111213` — 브랜드색을 따로 두지 않고 잉크 농도로 위계를 만든다 |
-| danger / caution | `#A33A2A` / `#8A6320` |
-| 본문 | Noto Sans KR 300/200/400 |
-| 숫자·영문 강조 | Cormorant Garamond (serif) |
+- 브랜드색을 따로 두지 않고 **잉크 농도로 위계를 만든다.** 토큰 이름은 `--ink` · `--sub` · `--line` · `--hair`
+- 서체는 **Pretendard 한 벌**이다. `--font-serif` 도 같은 서체를 가리킨다 — `ds-serif` 를 쓰던 자리도 본문과 같은 서체로 나온다
+
+## 코드베이스 지도
+
+- `src/app/[locale]/` 화면 · `src/app/api/` Route Handler (curations · health · link-resolve · place · place-search · places · recommend · tour · videos · weather)
+- `src/lib/` 추천 엔진(순수 함수) + DB · 외부 API 연동 · `src/hooks/` 브라우저 I/O (`useSavedPlaces` · `useLikes` · `useStoredState` …)
+- `src/types/` 응답 · 도메인 타입 · `messages/` ko · en 문구
+- `scripts/` TourAPI · 상가정보 적재 · 영상 수집 · 인덱스 (`npx tsx --env-file=.env.local scripts/…`)
+
+## 명령어
+
+```bash
+npm run dev          # 개발 서버 :3000
+npm run build        # 웹 빌드
+npm run build:app    # Capacitor 앱용 정적 빌드 (src/app/api 를 빼고 export)
+npm run lint
+npx tsc --noEmit     # 타입 검사 (별도 스크립트 없음)
+```
+
+Node 22 고정(`engines` · `.nvmrc`). 테스트 프레임워크 없음.
+
+**`npx tsc --noEmit` 은 `LayoutProps` · `PageProps` · `RouteContext` 를 못 찾는다고 한다** — Next 가 `.next/types` 에 만들어 두는 타입이라 `next build` 를 한 번 돌리기 전에는 뜬다. 다른 오류와 섞이지 않게 걸러 보면 된다.
 
 ## 팀 구성 (4인)
 
@@ -122,6 +137,18 @@ NOTION_TOKEN (`.env.local` 참조)으로 접근. **워크스페이스가 옮겨�
 - MongoDB 는 **`client.db("cultural_fit_busan")`** — 연결 문자열에 기본 DB 가 없어 `client.db()` 는 빈 DB 를 준다
 - 한글은 **`word-break: keep-all`** 을 항상 건다 (단어 중간에서 끊기지 않게)
 - 배포 전 **390px 너비**에서 가로 스크롤이 없는지 본다 (REQ-090)
+
+### API Route Handler
+
+소피가 #64 에서 정리한 규칙이다. 12/18 에 코드와 대조해 맞는 것만 옮겼다.
+
+- 오류 응답은 **`{ error: string, detail?: unknown }` 한 가지 모양**. 예외는 `health` 의 `{ mongodb: "ok" | "error" }`
+- 상태코드 — 필수 파라미터 누락 · 허용 목록 밖 값 `400` · 대상 없음 `404` · 환경변수 미설정 · DB 실패 `500` · **상류 API 실패 `502`** (HTTP 실패 · `resultCode` 불일치 · 네트워크 오류)
+- `limit` 처럼 생략 가능한 값이 비정상이면 **오류 대신 기본값 · 상한으로 흡수한다** (`recommend/route.ts`)
+- 공공데이터포털 키는 Encoding 키라 URL 에 그대로 들어간다. **상류 URL 이나 `params.toString()` 을 `detail` · `console.error` 에 넣지 않는다**
+- 앱(Capacitor) 빌드는 `src/app/api` 를 빼고 정적 export 한다 (`scripts/build-app.sh`). 앱은 Vercel 에 배포된 API 를 부르므로 **새 Route 는 웹 배포 뒤에야 앱에서 돈다**
+
+> **`GET /api/videos` 만 유튜브 실패에 `500` 을 준다.** 위 규칙대로면 `502` 다. 화면 동작은 같지만(둘 다 「다시 시도」) 규칙이 갈려 있다 — 12/24 에 한쪽으로 맞춘다. 응답 계약을 소피와 `500` 으로 적어 둔 상태라 말 없이 바꾸지 않았다.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
