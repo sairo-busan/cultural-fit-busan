@@ -39,6 +39,8 @@ if (!MONGODB_URI) throw new Error("MONGODB_URI가 설정되지 않았습니다")
 
 type Input = {
   _id: string;
+  /** 에디터 글 · 사용자 글 (FN-104). 생략하면 editor */
+  kind?: "editor" | "user";
   title: string;
   summary: string;
   body: string[];
@@ -53,6 +55,7 @@ type Input = {
 function check(input: Input) {
   const problems: string[] = [];
   if (!/^[a-z0-9-]{1,64}$/.test(input._id ?? "")) problems.push("_id 는 영소문자 · 숫자 · 하이픈만");
+  if (input.kind && input.kind !== "editor" && input.kind !== "user") problems.push("kind 는 editor 또는 user");
   if (!input.title?.trim()) problems.push("title 이 비었다");
   if (!input.summary?.trim()) problems.push("summary 가 비었다");
   if (!Array.isArray(input.body) || input.body.length === 0) problems.push("body 가 비었다");
@@ -91,6 +94,8 @@ async function main() {
   const missing = wanted.filter((id) => !foundIds.has(id));
 
   const doc = {
+    // 글 파일은 우리가 쓰는 것이라 기본이 editor 다 (FN-104)
+    kind: input.kind === "user" ? "user" : "editor",
     title: input.title.trim(),
     summary: input.summary.trim(),
     body: input.body.map((p) => p.trim()).filter(Boolean),
@@ -112,7 +117,7 @@ async function main() {
   await client.close();
 
   console.log(`${dry ? "(dry) " : ""}${input._id} — ${doc.title}`);
-  console.log(`  단락 ${doc.body.length}개 · 장소 ${placeIds.length}곳 · 히어로 ${doc.hero ? "O" : "X"}`);
+  console.log(`  ${doc.kind} · 단락 ${doc.body.length}개 · 장소 ${placeIds.length}곳 · 히어로 ${doc.hero ? "O" : "X"}`);
   for (const f of found) console.log(`    O ${String(f._id)}  ${String(f.title)}`);
   for (const id of missing) console.log(`    X ${id}  ← places 에 없어서 뺐다`);
   console.log(`curations 전체 ${total} (히어로 ${heroes})`);

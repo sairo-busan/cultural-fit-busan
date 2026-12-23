@@ -14,9 +14,20 @@ import type { RecommendedPlace } from "@/types/place";
  * 쓰는 동안은 스크립트가 빠르다.
  */
 
+/**
+ * 누가 쓴 글인지 (FN-104 · REQ-114).
+ *
+ * 홈 사이로픽에는 `editor` 만 나온다. 사용자 글(FN-095)이 들어와도 홈이 섞이지
+ * 않게 **저장할 때부터 갈라 둔다.** 나중에 거르면 글이 쌓인 뒤에 한 번 더
+ * 옮겨 적어야 한다.
+ */
+export type CurationKind = "editor" | "user";
+
 export type CurationDoc = {
   /** 주소에 쓰는 글자 id. 사람이 정한다 — `gwangalli-cafe-walk` */
   _id: string;
+  /** 에디터 글 · 사용자 글 (FN-104) */
+  kind: CurationKind;
   title: string;
   /** 목록 카드 한 줄. 제목 아래 들어간다 */
   summary: string;
@@ -79,12 +90,15 @@ export async function getCurations(params: {
   limit?: number;
   category?: string;
   heroOnly?: boolean;
+  /** 생략하면 에디터 글만 (FN-104). 홈은 생략한 채로 부른다 */
+  kind?: CurationKind;
 }): Promise<CurationListItem[]> {
   const db = await getDb();
   const docs = await db
     .collection<CurationDoc>("curations")
     .find({
       active: true,
+      kind: params.kind ?? "editor",
       ...(params.heroOnly ? { hero: true } : {}),
       ...(params.category ? { category: params.category } : {}),
     })
