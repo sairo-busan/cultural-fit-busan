@@ -112,3 +112,30 @@ export function districtOf(addr1: string | null): string | null {
   if (!addr1) return null;
   return addr1.match(/([가-힣]+[구군])(?:\s|$)/u)?.[1] ?? null;
 }
+
+/** 지도 범위 — `bbox=minLon,minLat,maxLon,maxLat` (FN-034) */
+export type BoundingBox = {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+};
+
+/**
+ * 지도 범위 파싱. 모양이 틀리면 `null` — 라우트가 400 으로 막는다.
+ *
+ * 부산 밖으로는 막지 않는다. 지도를 부산 밖으로 밀면 결과가 빈 배열이 되는 게
+ * 맞고, 오류를 주면 화면이 「잘못 불렀다」로 읽는다. 다만 **지구 밖 좌표와
+ * 뒤집힌 범위는 막는다** — 그건 부를 때 틀린 것이다.
+ */
+export function parseBbox(raw: string | null): BoundingBox | null {
+  if (!raw) return null;
+  const parts = raw.split(",").map((s) => Number(s.trim()));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return null;
+
+  const [minLon, minLat, maxLon, maxLat] = parts;
+  if (minLon < -180 || maxLon > 180 || minLat < -90 || maxLat > 90) return null;
+  if (minLon >= maxLon || minLat >= maxLat) return null;
+
+  return { minLon, minLat, maxLon, maxLat };
+}
