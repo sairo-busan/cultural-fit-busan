@@ -259,10 +259,22 @@ export async function getPlaceDetail(contentId: string): Promise<PlaceDetail | n
   if (!place.title || !place.addr1 || place.mapX == null || place.mapY == null) return null;
 
   const score = await db.collection<ScoreBoardRow>("score_board").findOne({ contentId });
-  // score_board(큐레이션 118곳) 밖이면 TourAPI엔 있어도 "찾을 수 없음" —
-  // 큐레이션이 곧 서비스 대상의 정의(9/18, TourAPI 원본 없는 곳 제외 확정)
-  if (!score) return null;
-  const placeId = score.placeId;
+  /**
+   * score_board(CF8 태깅 118곳) 밖이어도 상세를 연다 (FN-138, 12/23).
+   *
+   * 9/18 에는 "큐레이션 118곳이 곧 서비스 대상" 이라 그 밖을 찾을 수 없음으로
+   * 돌려줬다. 12/17 에 CF8 을 껐고(REQ-006) 영상·링크로 방향이 바뀌면서 그
+   * 전제가 사라졌다 — 지금 서비스 대상은 부산 장소 101,981곳 전부다.
+   *
+   * 게이트를 두면 목록과 상세가 어긋난다. 저장 탭·영상 속 장소는
+   * `/api/places/by-ids` 로 10만 곳을 다 보여주는데, 그 줄을 누르면 118곳
+   * 밖이라 "찾을 수 없어요" 가 떴다. 12/23 실측 — 링크에서 이어 붙인 장소
+   * 9곳 중 상세가 열린 것은 1곳이었다.
+   *
+   * score 가 없으면 CF8 쪽 칸(실내외·반려동물·장소유형·추천 이유)만 비운다.
+   * 제목·주소·사진·영업시간·지도·접근성은 places 에서 나오므로 그대로 채워진다.
+   */
+  const placeId = score?.placeId ?? null;
 
   const [info, reasonDocs] = await Promise.all([
     placeId ? db.collection<PlaceInfoDoc>("place_info").findOne({ placeId }) : Promise.resolve(null),
