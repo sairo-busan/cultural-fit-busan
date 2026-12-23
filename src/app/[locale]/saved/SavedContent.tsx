@@ -7,7 +7,7 @@ import { ItemBoundary } from "@/components/common/ItemBoundary";
 import { ScreenTitle } from "@/components/common/TabScreen";
 import { PlaceRow } from "@/components/place/PlaceRow";
 import { useSavedPlaces } from "@/hooks/useSavedPlaces";
-import { useStoredSnapshot } from "@/hooks/useStoredSnapshot";
+import { useHydrated, useStoredSnapshot } from "@/hooks/useStoredSnapshot";
 import { apiUrl } from "@/lib/apiBase";
 import { cf8FitScoreFromCode } from "@/lib/cf8Match";
 import {
@@ -61,6 +61,14 @@ export function SavedContent() {
   const { places: saved, toggle } = useSavedPlaces();
 
   /**
+   * 기기 값을 읽기 전인지.
+   *
+   * 첫 렌더의 `saved` 는 서버 스냅샷이라 **저장한 곳이 있어도** 빈 배열이다.
+   * 그걸 "저장한 곳이 없다" 로 읽으면 새로고침할 때마다 빈 화면이 먼저 번쩍인다.
+   */
+  const hydrated = useHydrated();
+
+  /**
    * 저장한 장소의 상세를 **저장한 id 로** 받는다.
    *
    * 예전에는 `/api/recommend?limit=120` 을 받아 카탈로그를 만들었다. 그건
@@ -79,6 +87,9 @@ export function SavedContent() {
   const savedKey = saved.map((s) => s.id).join(",");
 
   useEffect(() => {
+    // 기기 값을 읽기 전에는 아무것도 확정하지 않는다 — 스켈레톤을 유지한다
+    if (!hydrated) return;
+
     let cancelled = false;
 
     async function run() {
@@ -88,10 +99,18 @@ export function SavedContent() {
       }
       try {
         const res = await fetch(apiUrl(`/api/places/by-ids?ids=${encodeURIComponent(savedKey)}`));
-        const all = res.ok ? ((await res.json()) as RecommendedPlace[]) : [];
+        if (!res.ok) throw new Error(`by-ids ${res.status}`);
+        const all = (await res.json()) as RecommendedPlace[];
         if (!cancelled) setCatalog(new Map(all.map((p) => [p.contentId, p])));
       } catch {
-        if (!cancelled) setCatalog(new Map());
+        /**
+         * 조회에 실패했다고 **받아 둔 목록을 버리지 않는다.**
+         *
+         * 저장 id 가 바뀔 때마다 다시 부르므로, 연결이 끊긴 상태에서 한 곳을
+         * 해제하면 남은 곳까지 사라지던 문제다. 500 응답도 여기로 온다.
+         * 한 번도 받지 못했을 때만 빈 카탈로그로 확정한다.
+         */
+        if (!cancelled) setCatalog((prev) => prev ?? new Map());
       }
     }
 
@@ -99,7 +118,7 @@ export function SavedContent() {
     return () => {
       cancelled = true;
     };
-  }, [savedKey]);
+  }, [savedKey, hydrated]);
 
   const entries = useMemo<SavedEntry[] | null>(() => {
     if (catalog === null) return null;
