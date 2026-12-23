@@ -414,5 +414,9 @@
     "mapFailed": "Couldn't load the map",
     "mapNoCoords": "{count} place(s) have no coordinates",
     "mapLabel": "Map of places in this video"
+  },
+  "like": {
+    "add": "Like {name}",
+    "remove": "Unlike {name}"
   }
 }

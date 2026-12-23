@@ -414,5 +414,9 @@
     "mapFailed": "지도를 불러오지 못했어요",
     "mapNoCoords": "{count}곳은 좌표가 없어 지도에 없어요",
     "mapLabel": "영상 속 장소 지도"
+  },
+  "like": {
+    "add": "{name} 좋아요",
+    "remove": "{name} 좋아요 취소"
   }
 }

@@ -11,6 +11,8 @@ import { PlaceSheet } from "@/components/place/PlaceSheet";
 import { VideoPlaceRow } from "@/components/video/VideoPlaceRow";
 import { VideoPlacesMap } from "@/components/video/VideoPlacesMap";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
+import { LikeButton } from "@/components/ui/LikeButton";
+import { useLikes } from "@/hooks/useLikes";
 import { useSavedPlaces } from "@/hooks/useSavedPlaces";
 import { useRouter } from "@/i18n/navigation";
 import { apiUrl } from "@/lib/apiBase";
@@ -53,6 +55,7 @@ export function VideoDetailContent() {
   const [sheetIndex, setSheetIndex] = useState(-1);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const { ids, toggle } = useSavedPlaces();
+  const { liked, toggle: toggleLike } = useLikes();
 
   useEffect(() => {
     let cancelled = false;
@@ -153,9 +156,22 @@ export function VideoDetailContent() {
         isShort={video.isShort}
       />
 
-      <div className="screen mt-4">
-        <h1 className="ds-title-1">{video.title}</h1>
-        <p className="ds-caption mt-1 text-sub">{video.channelTitle}</p>
+      <div className="screen mt-4 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="ds-title-1">{video.title}</h1>
+          <p className="ds-caption mt-1 text-sub">{video.channelTitle}</p>
+        </div>
+        {/*
+          좋아요는 제목 옆에 둔다 (FN-125). 영상 하나에 하나뿐이라 목록이 아니라
+          제목 줄에 붙는 것이 맞고, 누르는 영역(48px)이 제목 글 폭을 뺏지 않게
+          오른쪽 여백 쪽으로 밀어 둔다.
+        */}
+        <LikeButton
+          liked={liked("video", video.videoId)}
+          onToggle={() => toggleLike("video", video.videoId)}
+          label={video.title}
+          className="-mr-3 -mt-2.5 shrink-0"
+        />
       </div>
 
       <VideoPlacesMap
