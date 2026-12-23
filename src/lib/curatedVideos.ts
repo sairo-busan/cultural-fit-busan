@@ -5,6 +5,7 @@ import {
   VIDEO_SECTIONS,
   type PlaceFacet,
   type VideoSection,
+  type BoundingBox,
 } from "@/lib/videoSections";
 import { getVideoMeta, type VideoMeta } from "@/lib/youtubeVideos";
 import type { RecommendedPlace } from "@/types/place";
@@ -143,6 +144,34 @@ function filterByPlaces(
 }
 
 /**
+ * 지도 범위 안에 있는 장소만 추린다 (FN-034).
+ *
+ * `location`(GeoJSON) 은 `mapX` · `mapY` 를 옮겨 적은 값이고 2dsphere 인덱스가
+ * 걸려 있다 — `scripts/ensure-indexes.ts --geo`. 좌표를 숫자 두 칸으로 두면
+ * 인덱스를 못 걸어서 10만 곳을 매번 훑는다.
+ */
+async function readPlaceIdsInBox(ids: string[], box: BoundingBox): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const db = await getDb();
+  const rows = await db
+    .collection<{ _id: string }>("places")
+    .find({
+      _id: { $in: ids },
+      location: {
+        $geoWithin: {
+          $box: [
+            [box.minLon, box.minLat],
+            [box.maxLon, box.maxLat],
+          ],
+        },
+      },
+    })
+    .project<{ _id: string }>({ _id: 1 })
+    .toArray();
+  return new Set(rows.map((r) => r._id));
+}
+
+/**
  * 목록. 유튜브가 못 주는 영상(삭제 · 비공개)과 임베드 불가 영상은 **뺀다** —
  * 목록에서 누르면 못 보는 카드가 섞이는 쪽이 한 칸 비는 것보다 나쁘다.
  * 상세에서는 반대로 뺀 자리에 유튜브 링크를 보여준다.
@@ -154,6 +183,8 @@ export async function getCuratedVideos(params: {
   section?: string;
   /** 구(군) 이름 — 「수영구」. 그 구의 장소가 나오는 영상만 (FN-097) */
   sigungu?: string;
+  /** 지도 범위. 그 안에 장소가 하나라도 있는 영상만 (FN-034) */
+  bbox?: BoundingBox | null;
 }): Promise<VideoListItem[]> {
   const section = params.section ? (VIDEO_SECTIONS[params.section] ?? null) : null;
   const wanted = Math.min(Math.max(params.limit ?? 20, 1), MAX_LIMIT);
@@ -163,7 +194,7 @@ export async function getCuratedVideos(params: {
    * 있어서, 원하는 수만큼 읽으면 걸러진 뒤 모자란다. 승인된 영상이 아직 적어
    * (11건) 전부 읽어도 부담이 없다.
    */
-  const needsPlaces = Boolean(section?.matches || params.sigungu);
+  const needsPlaces = Boolean(section?.matches || params.sigungu || params.bbox);
   const docs = await readDocs(
     { category: params.category },
     needsPlaces || section?.byViews ? MAX_LIMIT : wanted,
@@ -174,8 +205,23 @@ export async function getCuratedVideos(params: {
     ? await readPlaceFacets([...new Set(docs.flatMap((d) => d.placeIds))])
     : new Map<string, PlaceFacet>();
 
-  const picked = filterByPlaces(docs, facets, section, params.sigungu?.trim() || null);
+  let picked = filterByPlaces(docs, facets, section, params.sigungu?.trim() || null);
   if (picked.length === 0) return [];
+
+  /**
+   * 지도 범위는 업종 · 구 이름과 달리 **좌표로만 판정한다** — 주소 글자가 아니라
+   * 지도에 보이는 자리가 기준이다. 범위 안에 장소가 하나라도 있으면 남긴다.
+   * 「이 지역에서 검색」은 그 화면에 보이는 것을 찾는 일이라, 두 곳을 요구하면
+   * 지도를 좁혔을 때 아무것도 안 나온다.
+   */
+  if (params.bbox) {
+    const inBox = await readPlaceIdsInBox(
+      [...new Set(picked.flatMap((d) => d.placeIds))],
+      params.bbox,
+    );
+    picked = picked.filter((doc) => doc.placeIds.some((id) => inBox.has(id)));
+    if (picked.length === 0) return [];
+  }
 
   const metaById = await getVideoMeta(picked.map((d) => d._id));
 
