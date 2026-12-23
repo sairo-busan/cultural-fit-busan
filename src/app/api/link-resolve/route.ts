@@ -14,6 +14,7 @@ import {
 } from "@/lib/linkClues";
 import { searchKakao, type KakaoPlace } from "@/lib/kakaoLocal";
 import { linkCandidatesToPlaces, type LinkedPlace } from "@/lib/linkDbPlaces";
+import { recordUnmatchedNames } from "@/lib/unmatchedNames";
 
 const MAX_HOPS = 5;
 /** 링크 하나에서 검색하는 단서 · 돌려주는 후보 수. 타임라인이 15~20줄인 영상이 흔하다 */
@@ -215,6 +216,10 @@ async function withDbPlaces(candidates: Candidate[]): Promise<Candidate[]> {
     const linked = await linkCandidatesToPlaces(
       candidates.map((c) => ({ name: c.name, x: c.x, y: c.y })),
     );
+    // 못 이은 이름을 모아 둔다. 응답을 기다리게 하지 않는다 — 기록이 늦어도
+    // 화면은 영향이 없고, 실패해도 recordUnmatchedNames 안에서 삼킨다
+    const missed = candidates.filter((_, i) => !linked[i]).map((c) => c.name);
+    if (missed.length) void recordUnmatchedNames(missed);
     return candidates.map((candidate, i) => ({ ...candidate, place: linked[i] ?? null }));
   } catch (error) {
     console.error("[link-resolve] DB 장소 잇기", error);
