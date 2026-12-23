@@ -414,5 +414,9 @@
   },
   "toast": {
     "close": "Close"
+  },
+  "like": {
+    "add": "Like {name}",
+    "remove": "Unlike {name}"
   }
 }
