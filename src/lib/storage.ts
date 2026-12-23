@@ -24,6 +24,8 @@ export const STORAGE_KEYS = {
   saved: "cfb_saved",
   /** 링크로 저장한 곳(lab/link-save 실험) */
   linkSaves: "cfb_link_saves",
+  /** 좋아요한 영상 · 글 (FN-125) */
+  likes: "cfb_likes",
 } as const;
 
 /**
@@ -281,4 +283,72 @@ export function takeQuizLeft(): boolean {
   } catch {
     return false;
   }
+}
+
+// === 좋아요 (FN-125 · REQ-126) ===
+
+/**
+ * 좋아요는 저장(`cfb_saved`)과 **따로 둔다.**
+ *
+ * 저장은 「다시 보러 갈 곳」이고 좋아요는 「좋았다」는 표시다. 같은 목록에 섞으면
+ * 저장 탭에 가 본 적도 없는 영상이 들어온다. 대상도 다르다 — 저장은 장소만,
+ * 좋아요는 영상과 글이다.
+ *
+ * 로그인(FN-070)이 붙으면 FN-074 가 이 값을 서버로 옮긴다. 그때 옮길 수 있게
+ * **누른 시각을 값 안에 둔다** — 서버에 올릴 때 순서를 복원해야 한다.
+ */
+export type LikeTarget = "video" | "curation";
+
+export type Like = {
+  target: LikeTarget;
+  /** 영상이면 유튜브 영상 id, 글이면 큐레이션 글자 id */
+  id: string;
+  likedAt: string;
+};
+
+function isLike(v: unknown): v is Like {
+  if (typeof v !== "object" || v === null) return false;
+  const like = v as Like;
+  return (
+    (like.target === "video" || like.target === "curation") &&
+    typeof like.id === "string" &&
+    typeof like.likedAt === "string"
+  );
+}
+
+/** 최근 누른 순 */
+export function readLikes(): Like[] {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.likes) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isLike).sort((a, b) => b.likedAt.localeCompare(a.likedAt));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 같은 id 가 영상과 글에 둘 다 있을 수 있으므로 **대상까지 함께 본다.** 유튜브
+ * 영상 id 와 글자 id 가 겹칠 일은 없어 보이지만, 겹쳤을 때 조용히 같은 것으로
+ * 묶이는 쪽이 나쁘다.
+ */
+export function likeKey(target: LikeTarget, id: string): string {
+  return `${target}:${id}`;
+}
+
+export function isLiked(target: LikeTarget, id: string): boolean {
+  return readLikes().some((l) => l.target === target && l.id === id);
+}
+
+/** 좋아요를 뒤집고 바뀐 목록을 돌려준다 */
+export function toggleLike(target: LikeTarget, id: string, now = new Date()): Like[] {
+  const current = readLikes();
+  const next = current.some((l) => l.target === target && l.id === id)
+    ? current.filter((l) => !(l.target === target && l.id === id))
+    : [...current, { target, id, likedAt: now.toISOString() }];
+
+  localStorage.setItem(STORAGE_KEYS.likes, JSON.stringify(next));
+  return next;
 }
