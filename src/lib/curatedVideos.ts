@@ -1,5 +1,12 @@
 import { getDb } from "@/lib/mongodb";
 import { getPlacesByIds } from "@/lib/placesByIds";
+import {
+  districtOf,
+  VIDEO_SECTIONS,
+  type PlaceFacet,
+  type VideoSection,
+  type BoundingBox,
+} from "@/lib/videoSections";
 import { getVideoMeta, type VideoMeta } from "@/lib/youtubeVideos";
 import type { RecommendedPlace } from "@/types/place";
 
@@ -62,6 +69,109 @@ async function readDocs(filter: Partial<{ category: string }>, limit: number) {
 }
 
 /**
+ * 영상 속 장소를 가볍게 읽는다 — 섹션 · 지역 분류에 쓴다 (FN-096 · 097).
+ *
+ * `getPlacesByIds` 를 쓰지 않는 이유는 그쪽이 점수(`score_board`)와 한 줄
+ * 설명(`place_info`)까지 함께 읽기 때문이다. 여기서는 업종 · 주소만 있으면 된다.
+ */
+async function readPlaceFacets(ids: string[]): Promise<Map<string, PlaceFacet>> {
+  if (ids.length === 0) return new Map();
+  const db = await getDb();
+  const rows = await db
+    .collection<{
+      _id: string;
+      title: string;
+      addr1: string | null;
+      indsSclsNm?: string | null;
+      contentTypeId?: string | null;
+    }>("places")
+    .find({ _id: { $in: ids } })
+    .project<{
+      _id: string;
+      title: string;
+      addr1: string | null;
+      indsSclsNm?: string | null;
+      contentTypeId?: string | null;
+    }>({ _id: 1, title: 1, addr1: 1, indsSclsNm: 1, contentTypeId: 1 })
+    .toArray();
+
+  return new Map(
+    rows.map((row) => [
+      row._id,
+      {
+        id: row._id,
+        title: row.title ?? "",
+        addr1: row.addr1 ?? null,
+        industry: row.indsSclsNm ?? null,
+        contentTypeId: row.contentTypeId ?? null,
+      },
+    ]),
+  );
+}
+
+/**
+ * 섹션 · 지역으로 영상을 거른다.
+ *
+ * 영상을 지우지 않고 **맞는 장소가 몇 곳인지** 세어 거른다. 장소 한 곳만 걸려도
+ * 넣으면 부산 영상은 거의 다 모든 섹션에 들어간다 (`videoSections.ts` 참고).
+ */
+function filterByPlaces(
+  docs: CuratedVideoDoc[],
+  facets: Map<string, PlaceFacet>,
+  section: VideoSection | null,
+  sigungu: string | null,
+) {
+  if (!section?.matches && !sigungu) return docs;
+
+  return docs.filter((doc) => {
+    const places = doc.placeIds.flatMap((id) => {
+      const facet = facets.get(id);
+      return facet ? [facet] : [];
+    });
+
+    if (sigungu) {
+      // 지역은 한 곳만 그 구에 있어도 「그 구가 나오는 영상」이다 (FN-097)
+      if (!places.some((p) => districtOf(p.addr1) === sigungu)) return false;
+    }
+
+    if (section?.matches) {
+      const hits = places.filter(section.matches).length;
+      if (hits < section.minPlaces) return false;
+    }
+
+    return true;
+  });
+}
+
+/**
+ * 지도 범위 안에 있는 장소만 추린다 (FN-034).
+ *
+ * `location`(GeoJSON) 은 `mapX` · `mapY` 를 옮겨 적은 값이고 2dsphere 인덱스가
+ * 걸려 있다 — `scripts/ensure-indexes.ts --geo`. 좌표를 숫자 두 칸으로 두면
+ * 인덱스를 못 걸어서 10만 곳을 매번 훑는다.
+ */
+async function readPlaceIdsInBox(ids: string[], box: BoundingBox): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const db = await getDb();
+  const rows = await db
+    .collection<{ _id: string }>("places")
+    .find({
+      _id: { $in: ids },
+      location: {
+        $geoWithin: {
+          $box: [
+            [box.minLon, box.minLat],
+            [box.maxLon, box.maxLat],
+          ],
+        },
+      },
+    })
+    .project<{ _id: string }>({ _id: 1 })
+    .toArray();
+  return new Set(rows.map((r) => r._id));
+}
+
+/**
  * 목록. 유튜브가 못 주는 영상(삭제 · 비공개)과 임베드 불가 영상은 **뺀다** —
  * 목록에서 누르면 못 보는 카드가 섞이는 쪽이 한 칸 비는 것보다 나쁘다.
  * 상세에서는 반대로 뺀 자리에 유튜브 링크를 보여준다.
@@ -69,17 +179,62 @@ async function readDocs(filter: Partial<{ category: string }>, limit: number) {
 export async function getCuratedVideos(params: {
   limit?: number;
   category?: string;
+  /** 키워드 섹션 키 (FN-096 · 098). 모르는 키는 라우트에서 400 으로 막는다 */
+  section?: string;
+  /** 구(군) 이름 — 「수영구」. 그 구의 장소가 나오는 영상만 (FN-097) */
+  sigungu?: string;
+  /** 지도 범위. 그 안에 장소가 하나라도 있는 영상만 (FN-034) */
+  bbox?: BoundingBox | null;
 }): Promise<VideoListItem[]> {
-  const docs = await readDocs({ category: params.category }, params.limit ?? 20);
+  const section = params.section ? (VIDEO_SECTIONS[params.section] ?? null) : null;
+  const wanted = Math.min(Math.max(params.limit ?? 20, 1), MAX_LIMIT);
+
+  /**
+   * 거르기 전에 **더 많이 읽는다.** 섹션 · 지역 · 임베드 불가로 빠지는 영상이
+   * 있어서, 원하는 수만큼 읽으면 걸러진 뒤 모자란다. 승인된 영상이 아직 적어
+   * (11건) 전부 읽어도 부담이 없다.
+   */
+  const needsPlaces = Boolean(section?.matches || params.sigungu || params.bbox);
+  const docs = await readDocs(
+    { category: params.category },
+    needsPlaces || section?.byViews ? MAX_LIMIT : wanted,
+  );
   if (docs.length === 0) return [];
 
-  const metaById = await getVideoMeta(docs.map((d) => d._id));
+  const facets = needsPlaces
+    ? await readPlaceFacets([...new Set(docs.flatMap((d) => d.placeIds))])
+    : new Map<string, PlaceFacet>();
 
-  return docs.flatMap((doc) => {
+  let picked = filterByPlaces(docs, facets, section, params.sigungu?.trim() || null);
+  if (picked.length === 0) return [];
+
+  /**
+   * 지도 범위는 업종 · 구 이름과 달리 **좌표로만 판정한다** — 주소 글자가 아니라
+   * 지도에 보이는 자리가 기준이다. 범위 안에 장소가 하나라도 있으면 남긴다.
+   * 「이 지역에서 검색」은 그 화면에 보이는 것을 찾는 일이라, 두 곳을 요구하면
+   * 지도를 좁혔을 때 아무것도 안 나온다.
+   */
+  if (params.bbox) {
+    const inBox = await readPlaceIdsInBox(
+      [...new Set(picked.flatMap((d) => d.placeIds))],
+      params.bbox,
+    );
+    picked = picked.filter((doc) => doc.placeIds.some((id) => inBox.has(id)));
+    if (picked.length === 0) return [];
+  }
+
+  const metaById = await getVideoMeta(picked.map((d) => d._id));
+
+  const items = picked.flatMap((doc) => {
     const meta = metaById.get(doc._id);
     if (!meta || !meta.embeddable) return [];
     return [{ ...meta, placeCount: doc.placeIds.length, category: doc.category }];
   });
+
+  // 조회수 순은 유튜브가 준 값으로만 매긴다 — 우리가 들고 있는 값이 아니다 (FN-098)
+  if (section?.byViews) items.sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0));
+
+  return items.slice(0, wanted);
 }
 
 /** 상세. 영상 하나 + 영상 속 장소 */
