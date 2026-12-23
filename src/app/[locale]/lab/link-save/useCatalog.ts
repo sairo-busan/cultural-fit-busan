@@ -5,16 +5,19 @@ import { useTranslations } from "next-intl";
 import { useStoredSnapshot } from "@/hooks/useStoredSnapshot";
 import { apiUrl } from "@/lib/apiBase";
 import { cf8FitScoreFromCode } from "@/lib/cf8Match";
-import { distanceMinutes } from "@/lib/distance";
 import { fitBand } from "@/lib/placeDisplay";
 import { readCf8Code } from "@/lib/storage";
 import type { RecommendedPlace } from "@/types/place";
 
-const squash = (s: string) => s.replace(/[\s()·]/g, "");
-
 /**
- * 사이로 카탈로그(태깅된 120곳)와 잇는다. 카카오에서 찾은 곳 대부분은 카탈로그 밖이라
- * 이어지지 않고, 그런 곳은 적합도 라벨도 없다.
+ * 적합도 라벨만 붙인다.
+ *
+ * **장소를 잇는 일은 더 이상 여기서 하지 않는다** (FN-137, 12/23). 브라우저가
+ * 받은 태깅 120곳과 맞추던 `matchCatalog` 를 걷어냈고, 서버가 `places`
+ * 101,981곳과 맞춘 값(`place`)을 화면이 그대로 쓴다.
+ *
+ * 적합도는 CF8 점수라 태깅 120곳에만 있다. 그 밖의 가게는 라벨이 없다 — CF8 을
+ * 껐으므로(REQ-006) 새로 채우지 않는다.
  */
 export function useCatalog() {
   const tPlace = useTranslations("place");
@@ -34,21 +37,6 @@ export function useCatalog() {
     };
   }, []);
 
-  /**
-   * 이름이 맞고 걸어서 5분(약 400m) 안이면 같은 곳으로 본다.
-   * 카카오 이름이 카탈로그 이름으로 **시작**해야 한다 — "러브이즈기빙하트베어 청사포점" 은 청사포가 아니다.
-   */
-  function matchCatalog(name: string, x: number, y: number): string | null {
-    const n = squash(name);
-    const hit = catalog.find(
-      (p) =>
-        p.mapX !== null && p.mapY !== null &&
-        (squash(p.title).includes(n) || n.startsWith(squash(p.title))) &&
-        distanceMinutes(y, x, p.mapY, p.mapX) <= 5,
-    );
-    return hit?.contentId ?? null;
-  }
-
   const find = (contentId: string | null) =>
     contentId ? catalog.find((p) => p.contentId === contentId) : undefined;
 
@@ -60,5 +48,5 @@ export function useCatalog() {
     return band && band !== "fair" ? tPlace(`fit.${band}`) : null;
   }
 
-  return { matchCatalog, fitLabel };
+  return { fitLabel };
 }

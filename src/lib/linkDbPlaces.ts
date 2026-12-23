@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/mongodb";
 import { buildIndex, matchName, nameKey } from "@/lib/placeNameMatch";
+import { recordUnmatchedNames } from "@/lib/unmatchedNames";
 
 /**
  * 링크에서 찾은 장소를 **우리 DB 장소와 잇는다** (FN-127 · REQ-130).
@@ -178,4 +179,33 @@ export async function linkCandidatesToPlaces(
 
   // 한도 밖 후보는 이어 붙이지 않은 자리로 채운다 — 짝이 어긋나면 화면이 엉킨다
   return [...linked, ...candidates.slice(MAX_CANDIDATES).map(() => null)];
+}
+
+/**
+ * 카카오 장소 목록에 우리 DB 장소를 붙인다 (FN-127 · 137).
+ *
+ * 링크에서 찾은 후보와 이름으로 직접 찾은 결과가 **같은 규칙으로 이어져야 한다** —
+ * 화면이 두 경로를 한 목록에 섞어 보여주기 때문이다. 그래서 두 라우트가 이 함수
+ * 하나를 쓴다.
+ *
+ * 실패해도 던지지 않는다. 잇기는 부가 정보라, DB 가 죽어도 장소 검색과 링크
+ * 저장 자체는 되어야 한다.
+ */
+export async function attachDbPlaces<T extends { name: string; x: number; y: number }>(
+  items: T[],
+): Promise<(T & { place: LinkedPlace | null })[]> {
+  if (items.length === 0) return [];
+
+  try {
+    const linked = await linkCandidatesToPlaces(
+      items.map((item) => ({ name: item.name, x: item.x, y: item.y })),
+    );
+    // 못 이은 이름을 모아 둔다 (FN-139). 응답을 기다리게 하지 않는다
+    const missed = items.filter((_, i) => !linked[i]).map((item) => item.name);
+    if (missed.length) void recordUnmatchedNames(missed);
+    return items.map((item, i) => ({ ...item, place: linked[i] ?? null }));
+  } catch (error) {
+    console.error("[linkDbPlaces] 장소 잇기", error);
+    return items.map((item) => ({ ...item, place: null }));
+  }
 }
