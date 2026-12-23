@@ -13,8 +13,7 @@ import {
   type LinkProvider,
 } from "@/lib/linkClues";
 import { searchKakao, type KakaoPlace } from "@/lib/kakaoLocal";
-import { linkCandidatesToPlaces, type LinkedPlace } from "@/lib/linkDbPlaces";
-import { recordUnmatchedNames } from "@/lib/unmatchedNames";
+import { attachDbPlaces, type LinkedPlace } from "@/lib/linkDbPlaces";
 
 const MAX_HOPS = 5;
 /** 링크 하나에서 검색하는 단서 · 돌려주는 후보 수. 타임라인이 15~20줄인 영상이 흔하다 */
@@ -91,7 +90,7 @@ export async function GET(request: NextRequest) {
     result.reason = blocked ? "허용 밖 호스트로 이동해 중단" : reason;
     result.candidates = await toCandidates(clues);
     // DB 에 있는 가게면 우리 장소를 붙인다 (FN-127). 카카오 값은 저장하지 않는다
-    result.candidates = await withDbPlaces(result.candidates);
+    result.candidates = await attachDbPlaces(result.candidates);
     if (!process.env.KAKAO_REST_API_KEY) result.reason ??= "서버 설정 없음";
     if (!result.candidates.length && !result.reason) {
       result.reason = clues.length ? "카카오에서 맞는 곳 없음" : "단서 없음";
@@ -209,23 +208,6 @@ async function toCandidates(clues: LinkClue[]): Promise<Candidate[]> {
  * 붙이기에 실패해도 후보는 그대로 돌려준다 — DB 가 느리거나 막혀도 링크 저장
  * 자체는 되어야 한다. 이름만 남는 지금 동작으로 떨어진다.
  */
-async function withDbPlaces(candidates: Candidate[]): Promise<Candidate[]> {
-  if (candidates.length === 0) return candidates;
-
-  try {
-    const linked = await linkCandidatesToPlaces(
-      candidates.map((c) => ({ name: c.name, x: c.x, y: c.y })),
-    );
-    // 못 이은 이름을 모아 둔다. 응답을 기다리게 하지 않는다 — 기록이 늦어도
-    // 화면은 영향이 없고, 실패해도 recordUnmatchedNames 안에서 삼킨다
-    const missed = candidates.filter((_, i) => !linked[i]).map((c) => c.name);
-    if (missed.length) void recordUnmatchedNames(missed);
-    return candidates.map((candidate, i) => ({ ...candidate, place: linked[i] ?? null }));
-  } catch (error) {
-    console.error("[link-resolve] DB 장소 잇기", error);
-    return candidates;
-  }
-}
 
 /** 단서 하나 → 카카오 검색, 부산 주소 · 주거시설 아닌 첫 결과 */
 async function searchClue(clue: LinkClue): Promise<Candidate | null> {
