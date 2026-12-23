@@ -437,7 +437,7 @@ https://apis.data.go.kr/1741000/rest_cafes/info             휴게음식점
 
 12/23 실측 — `hot` 11건 · `busan-food` 10건 · `cafe` 7건 · `market` 4건. 지역은 수영구 9 · 해운대구 8 · 중구 7 · 기장군 3 · 강서구 0.
 
-**`GET /api/curations` 는 지금 빈 배열이다.** 들어 있는 글 3건에 `kind` 가 없어서 `kind: "editor"` 질의에 걸리지 않는다. `scripts/migrate-curations.ts` 를 돌리면 채워진다 — 돌리기 전까지는 목업으로 보면 된다.
+**`GET /api/curations` 는 12/23 부터 글 3건을 준다.** `scripts/migrate-curations.ts` 를 돌려 `kind: "editor"` · `updatedAt` · `blocks` 를 채웠다. `?kind=user` 는 아직 빈 배열이다 — 사용자 글은 FN-106 뒤에 생긴다. 글 상세의 `blocks` 는 지금 전부 `p` 타입이고, `image` · `place` 블록은 글을 새로 쓸 때 들어간다.
 
 > **오류 코드 — `GET /api/videos` 만 유튜브 실패에 `500` 을 준다.** 저장소 규칙(소피가 #64 에서 정리)대로면 상류 API 실패는 `502` 다. 화면 동작은 같지만(둘 다 「다시 시도」) 규칙이 갈려 있다. **말 없이 바꾸지 않았다** — 12/24 에 한쪽으로 맞춘다.
 
