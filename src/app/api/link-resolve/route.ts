@@ -13,6 +13,7 @@ import {
   type LinkProvider,
 } from "@/lib/linkClues";
 import { searchKakao, type KakaoPlace } from "@/lib/kakaoLocal";
+import { attachDbPlaces, type LinkedPlace } from "@/lib/linkDbPlaces";
 
 const MAX_HOPS = 5;
 /** 링크 하나에서 검색하는 단서 · 돌려주는 후보 수. 타임라인이 15~20줄인 영상이 흔하다 */
@@ -25,7 +26,14 @@ const BATCH = 10;
 const TIMEOUT_MS = 5000;
 const MAX_BODY_BYTES = 1024 * 1024;
 
-type Candidate = KakaoPlace & Pick<LinkClue, "evidence" | "kind">;
+type Candidate = KakaoPlace &
+  Pick<LinkClue, "evidence" | "kind"> & {
+    /**
+     * 우리 DB 에 같은 가게가 있으면 그 장소 (FN-127). 없으면 `null` — 이름만
+     * 남은 곳이다. 화면은 이게 있을 때만 상세로 가는 길을 연다.
+     */
+    place?: LinkedPlace | null;
+  };
 
 const squash = (s: string) => s.replace(/\s/g, "").toLowerCase();
 
@@ -81,6 +89,8 @@ export async function GET(request: NextRequest) {
     result.thumbnail = thumbnail;
     result.reason = blocked ? "허용 밖 호스트로 이동해 중단" : reason;
     result.candidates = await toCandidates(clues);
+    // DB 에 있는 가게면 우리 장소를 붙인다 (FN-127). 카카오 값은 저장하지 않는다
+    result.candidates = await attachDbPlaces(result.candidates);
     if (!process.env.KAKAO_REST_API_KEY) result.reason ??= "서버 설정 없음";
     if (!result.candidates.length && !result.reason) {
       result.reason = clues.length ? "카카오에서 맞는 곳 없음" : "단서 없음";
@@ -191,6 +201,13 @@ async function toCandidates(clues: LinkClue[]): Promise<Candidate[]> {
   }
   return [...byId.values()].slice(0, MAX_CANDIDATES);
 }
+
+/**
+ * 후보마다 우리 DB 장소를 붙인다 (FN-127).
+ *
+ * 붙이기에 실패해도 후보는 그대로 돌려준다 — DB 가 느리거나 막혀도 링크 저장
+ * 자체는 되어야 한다. 이름만 남는 지금 동작으로 떨어진다.
+ */
 
 /** 단서 하나 → 카카오 검색, 부산 주소 · 주거시설 아닌 첫 결과 */
 async function searchClue(clue: LinkClue): Promise<Candidate | null> {

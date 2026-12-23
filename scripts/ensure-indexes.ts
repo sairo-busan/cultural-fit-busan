@@ -90,6 +90,12 @@ const PLANS: IndexPlan[] = [
     keys: { placeId: 1 },
     why: "같은 조회에서 한 줄 설명을 찾는다",
   },
+  {
+    collection: "link_unmatched",
+    name: "count_lastSeenAt",
+    keys: { count: -1, lastSeenAt: -1 },
+    why: "못 이은 이름을 많이 나온 순으로 본다 (scripts/unmatched-names.ts)",
+  },
 ];
 
 async function ensure(db: Db, plan: IndexPlan) {
@@ -163,7 +169,14 @@ async function main() {
     }
 
     console.log("\n현재 인덱스");
-    for (const name of ["curations", "curated_videos", "places", "score_board", "place_info"]) {
+    for (const name of [
+      "curations",
+      "curated_videos",
+      "places",
+      "score_board",
+      "place_info",
+      "link_unmatched",
+    ]) {
       const list = await db.collection(name).indexes();
       console.log(`  ${name} — ${list.map((i) => i.name).join(" · ")}`);
     }
