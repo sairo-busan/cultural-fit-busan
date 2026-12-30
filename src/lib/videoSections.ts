@@ -16,10 +16,16 @@
 /** 섹션 안에서 쓰는 장소 정보. 점수 · 설명은 필요 없어서 받지 않는다 */
 export type PlaceFacet = {
   id: string;
+  /** 상가(상권)정보 업종 대분류 — 음식 · 소매 · 예술·스포츠 · 숙박. TourAPI 장소는 null */
+  industryLarge: string | null;
+  /** 상가(상권)정보 업종 중분류 — 한식 · 주점 · 비알코올 … TourAPI 장소는 null */
+  industryMiddle: string | null;
   /** 상가(상권)정보 업종 소분류. TourAPI 장소는 null */
   industry: string | null;
   /** TourAPI 분류 코드. 39 음식점 · 38 쇼핑 · 12 관광지 … */
   contentTypeId: string | null;
+  /** TourAPI 분류체계 중분류(`lclsSystm2`). 쇼핑 안에서 시장(SH06)을 가른다 */
+  tourCategory: string | null;
   addr1: string | null;
   title: string;
 };
@@ -36,20 +42,64 @@ export type VideoSection = {
   byViews: boolean;
 };
 
-/** 업종 이름에 들어가면 음식점으로 본다. 소분류 이름이 길어서 조각으로 맞춘다 */
-const FOOD_WORDS = [
-  "한정식", "백반", "분식", "김밥", "만두", "국수", "칼국수", "냉면", "밀면",
-  "회", "초밥", "횟집", "해산물", "구이", "찜", "족발", "보쌈", "치킨", "피자",
-  "경양식", "중국집", "일식", "양식", "주점", "음식점", "뷔페", "곱창", "탕",
-];
+/**
+ * 업종 맞추기 — **글자 조각이 아니라 분류 이름을 통째로 맞춘다** (소피 리뷰 #80).
+ *
+ * 조각으로 맞추면 「회」가 「문구/회화용품 소매업」을, 「주점」이 「일반 유흥 주점」을,
+ * 「소매업」이 소매 대분류 전부를 끌고 들어온다. 상가(상권)정보는 대 · 중 · 소분류를
+ * 모두 주므로 조각을 맞출 이유가 없다.
+ */
 
-const CAFE_WORDS = ["카페", "커피", "빵", "도넛", "떡", "한과", "아이스크림", "디저트"];
+/** 밥집이 아닌 음식 대분류 — 카페 섹션으로 간다 */
+const CAFE_MIDDLE = "비알코올";
+const CAFE_SMALL = new Set(["빵/도넛", "떡/한과", "아이스크림/빙수"]);
 
-const MARKET_WORDS = ["시장", "소매업", "상점", "기념품"];
+/** 술집은 맛집에 넣지 않는다. 「요리 주점」·「생맥주 전문」은 밥을 파니 남긴다 */
+const NIGHTLIFE_SMALL = new Set(["일반 유흥 주점", "무도 유흥 주점"]);
 
-function hasWord(words: string[], text: string | null) {
-  if (!text) return false;
-  return words.some((word) => text.includes(word));
+/**
+ * 전통시장에서 보는 가게들. 「소매」 대분류 전체가 아니라 이 소분류만 본다 —
+ * 핸드폰 · 의류 · 가구 소매업까지 시장으로 세면 시장 섹션이 아무 뜻이 없어진다.
+ */
+const MARKET_SMALL = new Set([
+  "수산물 소매업",
+  "건어물/젓갈 소매업",
+  "채소/과일 소매업",
+  "반찬/식료품 소매업",
+]);
+
+/** 상가정보는 중분류에 꼬리 공백이 섞여 온다(「비알코올 」) */
+const middleOf = (place: PlaceFacet) => place.industryMiddle?.trim() ?? null;
+
+/**
+ * 상가(상권)정보에서 온 장소인지. 적재가 업종 대분류를 `contentTypeId` 로도
+ * 옮겨 적어서(음식 → 39 · 소매 → 38 · 숙박 → 32 · 예술·스포츠 → 28),
+ * `contentTypeId` 만 보면 상가정보 10만 곳이 통째로 걸린다. TourAPI 분류로
+ * 거를 때는 **상가정보가 아닌 것**만 봐야 한다.
+ */
+const isFromSdsc = (place: PlaceFacet) => place.industry !== null;
+
+function isCafe(place: PlaceFacet) {
+  return middleOf(place) === CAFE_MIDDLE || (place.industry !== null && CAFE_SMALL.has(place.industry));
+}
+
+function isFood(place: PlaceFacet) {
+  // 카페 · 유흥 주점은 밥집이 아니다 — TourAPI 분류를 보기 전에 먼저 뺀다
+  if (isCafe(place)) return false;
+  if (place.industry !== null && NIGHTLIFE_SMALL.has(place.industry)) return false;
+  if (isFromSdsc(place)) return place.industryLarge === "음식";
+  return place.contentTypeId === "39";
+}
+
+function isMarket(place: PlaceFacet) {
+  if (place.title.includes("시장")) return true;
+  if (isFromSdsc(place)) return place.industry !== null && MARKET_SMALL.has(place.industry);
+  /*
+    TourAPI 쇼핑(38) 전부가 아니라 시장(`SH06`)만 본다. 38 에는 백화점 · 면세점 ·
+    기념품점이 함께 들어 있어서, 통째로 넣으면 삼정타워 같은 쇼핑몰이
+    「시장 모아보기」에 섞인다. 국제시장 · 부평깡통시장은 `SH060200` 이다.
+  */
+  return place.tourCategory === "SH06";
 }
 
 export const VIDEO_SECTIONS: Record<string, VideoSection> = {
@@ -66,7 +116,7 @@ export const VIDEO_SECTIONS: Record<string, VideoSection> = {
     key: "busan-food",
     label: "맛집 모아보기",
     minPlaces: 2,
-    matches: (p) => p.contentTypeId === "39" || hasWord(FOOD_WORDS, p.industry),
+    matches: isFood,
     byViews: false,
   },
 
@@ -74,16 +124,20 @@ export const VIDEO_SECTIONS: Record<string, VideoSection> = {
     key: "cafe",
     label: "카페 모아보기",
     minPlaces: 2,
-    matches: (p) => hasWord(CAFE_WORDS, p.industry),
+    matches: isCafe,
     byViews: false,
   },
 
   market: {
     key: "market",
+    /*
+      시장만 `minPlaces` 가 1 이다. 2 를 둔 이유는 「부산 영상은 대개 밥집 한 곳은
+      지나간다」였는데 시장은 그렇지 않다 — 지나가다 들르는 곳이 아니라 찾아가는
+      곳이라, 한 곳만 나와도 그 영상은 시장 영상이다. 2 로 두면 결과가 0건이다.
+    */
     label: "시장 모아보기",
-    minPlaces: 2,
-    matches: (p) =>
-      p.title.includes("시장") || p.contentTypeId === "38" || hasWord(MARKET_WORDS, p.industry),
+    minPlaces: 1,
+    matches: isMarket,
     byViews: false,
   },
 };

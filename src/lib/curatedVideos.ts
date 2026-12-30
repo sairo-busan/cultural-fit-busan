@@ -68,6 +68,17 @@ async function readDocs(filter: Partial<{ category: string }>, limit: number) {
     .toArray();
 }
 
+type PlaceRow = {
+  _id: string;
+  title: string;
+  addr1: string | null;
+  indsLclsNm?: string | null;
+  indsMclsNm?: string | null;
+  indsSclsNm?: string | null;
+  contentTypeId?: string | null;
+  lclsSystm2?: string | null;
+};
+
 /**
  * 영상 속 장소를 가볍게 읽는다 — 섹션 · 지역 분류에 쓴다 (FN-096 · 097).
  *
@@ -78,21 +89,18 @@ async function readPlaceFacets(ids: string[]): Promise<Map<string, PlaceFacet>> 
   if (ids.length === 0) return new Map();
   const db = await getDb();
   const rows = await db
-    .collection<{
-      _id: string;
-      title: string;
-      addr1: string | null;
-      indsSclsNm?: string | null;
-      contentTypeId?: string | null;
-    }>("places")
+    .collection<PlaceRow>("places")
     .find({ _id: { $in: ids } })
-    .project<{
-      _id: string;
-      title: string;
-      addr1: string | null;
-      indsSclsNm?: string | null;
-      contentTypeId?: string | null;
-    }>({ _id: 1, title: 1, addr1: 1, indsSclsNm: 1, contentTypeId: 1 })
+    .project<PlaceRow>({
+      _id: 1,
+      title: 1,
+      addr1: 1,
+      indsLclsNm: 1,
+      indsMclsNm: 1,
+      indsSclsNm: 1,
+      contentTypeId: 1,
+      lclsSystm2: 1,
+    })
     .toArray();
 
   return new Map(
@@ -102,8 +110,11 @@ async function readPlaceFacets(ids: string[]): Promise<Map<string, PlaceFacet>> 
         id: row._id,
         title: row.title ?? "",
         addr1: row.addr1 ?? null,
+        industryLarge: row.indsLclsNm ?? null,
+        industryMiddle: row.indsMclsNm ?? null,
         industry: row.indsSclsNm ?? null,
         contentTypeId: row.contentTypeId ?? null,
+        tourCategory: row.lclsSystm2 ?? null,
       },
     ]),
   );
@@ -146,9 +157,11 @@ function filterByPlaces(
 /**
  * 지도 범위 안에 있는 장소만 추린다 (FN-034).
  *
- * `location`(GeoJSON) 은 `mapX` · `mapY` 를 옮겨 적은 값이고 2dsphere 인덱스가
- * 걸려 있다 — `scripts/ensure-indexes.ts --geo`. 좌표를 숫자 두 칸으로 두면
- * 인덱스를 못 걸어서 10만 곳을 매번 훑는다.
+ * `mapX`(경도) · `mapY`(위도) 를 그대로 범위로 거른다. 한때 GeoJSON `location` 에
+ * `$geoWithin $box` 를 썼는데, `$box` 는 2dsphere 인덱스를 타지 않아(explain 상
+ * COLLSCAN) 적재해 둔 값을 쓰지 못했다 — 소피 #80 리뷰. 어차피 `_id` 로 영상에
+ * 달린 장소(100곳 남짓)만 보므로 좌표 인덱스가 필요한 규모가 아니고, 필드를
+ * 하나 덜 들고 가는 쪽이 어긋날 자리도 없다.
  */
 async function readPlaceIdsInBox(ids: string[], box: BoundingBox): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
@@ -157,14 +170,8 @@ async function readPlaceIdsInBox(ids: string[], box: BoundingBox): Promise<Set<s
     .collection<{ _id: string }>("places")
     .find({
       _id: { $in: ids },
-      location: {
-        $geoWithin: {
-          $box: [
-            [box.minLon, box.minLat],
-            [box.maxLon, box.maxLat],
-          ],
-        },
-      },
+      mapX: { $gte: box.minLon, $lte: box.maxLon },
+      mapY: { $gte: box.minLat, $lte: box.maxLat },
     })
     .project<{ _id: string }>({ _id: 1 })
     .toArray();
