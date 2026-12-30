@@ -88,15 +88,20 @@ async function post(body: unknown, key: string): Promise<Response> {
 }
 
 /**
- * 영상에서 장소 이름을 뽑는다. 키가 없거나 너무 긴 영상이면 `null`.
+ * 영상에서 장소 이름을 뽑는다. 키가 없거나 길이를 모르거나 너무 긴 영상이면 `null`.
  * 던지지 않는다 — 폴백 경로라 실패해도 설명란 결과를 그대로 쓰면 된다.
  */
 export async function scanVideo(videoId: string, seconds: number | null): Promise<VideoScan | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  if (seconds !== null && seconds > VIDEO_SCAN_MAX_SECONDS) return null;
+  /*
+    길이를 모르면 부르지 않는다 (소피 리뷰 #76). `null` 은 「짧다」가 아니라
+    「못 알아냈다」다 — 유튜브 응답 실패 · 라이브 · 하루를 넘는 영상에서 나온다.
+    통과시키면 상한이 있으나 마나이고, 한 건에 3,890원이 나간다.
+  */
+  if (seconds === null || seconds > VIDEO_SCAN_MAX_SECONDS) return null;
 
-  const fps = seconds !== null && seconds <= FAST_CUT_SECONDS ? 2 : 1;
+  const fps = seconds <= FAST_CUT_SECONDS ? 2 : 1;
   const body = {
     contents: [
       {

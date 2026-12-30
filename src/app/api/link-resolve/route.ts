@@ -73,8 +73,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "https 링크만 받습니다" }, { status: 400 });
   }
 
-  // 실험용 — `mode=video` 면 설명란을 건너뛰고 영상만 읽는다. 두 경로를 같은 링크로 비교할 때 쓴다
-  const videoOnly = request.nextUrl.searchParams.get("mode") === "video";
+  /*
+    실험용 — `mode=video` 면 설명란을 건너뛰고 영상만 읽는다. 두 경로를 같은
+    링크로 비교할 때 쓴다.
+
+    **개발 환경에서만 받는다** (소피 리뷰 #76). 이 경로는 영상마다 Gemini 를
+    부르고 한 건에 3,890원이 나가는데, 가드가 `LINK_LAB_ENABLED` 하나뿐이라
+    켜진 환경에서는 주소만 알면 누구나 과금을 일으킬 수 있었다. 운영에서
+    비교가 필요해지면 영상별 캐시와 하루 상한을 먼저 두고 연다.
+  */
+  const videoOnly =
+    process.env.NODE_ENV !== "production" &&
+    request.nextUrl.searchParams.get("mode") === "video";
 
   const result: ResolveResult = { provider: "other", url: input.href, title: null, candidates: [] };
 
