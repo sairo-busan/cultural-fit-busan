@@ -12,7 +12,7 @@ import { useHydrated } from "@/hooks/useStoredSnapshot";
 import { apiUrl } from "@/lib/apiBase";
 import { formatSavedAt, googleMapsUrl } from "@/lib/placeDisplay";
 import { deleteLinkSave, readLinkSaves, removeLinkPlace, renameLinkSave } from "@/lib/storage";
-import { KakaoMap, type MapPin } from "../KakaoMap";
+import { KakaoMap, type MapPin } from "@/components/place/KakaoMap";
 import { FitTag, PATH, providerLabel, writePick } from "../LinkSaveContent";
 import { MenuSheet } from "../MenuSheet";
 import { linkName, SourceCard } from "../SourceCard";
