@@ -148,10 +148,11 @@ NOTION_TOKEN (`.env.local` 참조)으로 접근. **워크스페이스가 옮겨�
 - 공공데이터포털 키는 Encoding 키라 URL 에 그대로 들어간다. **상류 URL 이나 `params.toString()` 을 `detail` · `console.error` 에 넣지 않는다**
 - 앱(Capacitor) 빌드는 `src/app/api` 를 빼고 정적 export 한다 (`scripts/build-app.sh`). 앱은 Vercel 에 배포된 API 를 부르므로 **새 Route 는 웹 배포 뒤에야 앱에서 돈다**
 
-> **`GET /api/videos` 만 유튜브 실패에 `500` 을 준다.** 위 규칙대로면 `502` 다. 화면 동작은 같지만(둘 다 「다시 시도」) 규칙이 갈려 있다 — 12/24 에 한쪽으로 맞춘다. 응답 계약을 소피와 `500` 으로 적어 둔 상태라 말 없이 바꾸지 않았다.
+> **상류 실패는 `502` 다 — `GET /api/videos` 도 12/30 에 맞췄다 (#84).**
 >
-> **권하는 쪽 — `502` 로 맞춘다.** 규칙을 고치는 것보다 한 곳을 맞추는 쪽이 싸고, 모니터링을 붙이면 5xx 를 「우리 잘못(500)」과 「상류 잘못(502)」로 가른다. 지금처럼 두면 유튜브가 죽은 것을 우리 장애로 센다. 화면은 `res.ok` 로 보기 때문에 숫자가 바뀌어도 「다시 시도」 그대로다.
-
+> `YouTubeUnavailableError` 에 `kind` 를 두어 가른다. 유튜브 호출 실패는 `upstream`(502), `YOUTUBE_API_KEY` 가 없는 것은 우리 설정 문제라 `config`(500)다. 판별은 `instanceof` 가 아니라 `isYouTubeUnavailable()` 로 한다 — 같은 파일이 서버 · 라우트 번들에 따로 담기면 클래스가 둘이 되어 `instanceof` 가 엇나간다.
+>
+> 화면은 `res.ok` 로 보기 때문에 숫자가 바뀌어도 「다시 시도」 그대로다.
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
