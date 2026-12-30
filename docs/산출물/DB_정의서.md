@@ -286,28 +286,42 @@ CF8 추천 쪽 컬렉션. 전부 `placeId` 로 `places._id` 를 가리킨다.
 | `place_info` | `placeId` | `placeDesc` · `guideSimpleKo/En` · `guideDetailKo/En` · `audioUrl*` · `audioMarks*` |
 | `place_by_cf8` | `cf8Code` + `placeId` | `recommendationReason` (한 · 영) |
 | `placeTags` | `contentId` | 혼잡도 · 체류시간 · 좌석 · 매운맛 · 영어 지원 등 수작업 태깅 |
+| `link_unmatched` | 가게 이름(공백 · 대소문자 지운 값) | `name` · `count` · `firstSeenAt` · `lastSeenAt` — 링크에서 찾았는데 DB 에 없던 가게 이름 (FN-139) |
 
 ---
 
-## 인덱스 — **지금 `_id` 뿐이다**
+## 인덱스 — **7건 걸려 있다** (FN-140, 12/30 머지)
 
-모든 컬렉션에 `_id_` 인덱스 하나만 있다. `places` 가 101,981건이라 아래 질의는 전수 훑기가 된다.
+정본은 `scripts/ensure-indexes.ts` 다. 여러 번 돌려도 된다.
+
+| 컬렉션 | 인덱스 | 쓰는 곳 |
+|---|---|---|
+| `curations` | `active` + `kind` + `category` + `publishedAt` | `GET /api/curations` (FN-092 · 094 · 104) |
+| `curations` | `active` + `updatedAt` | 고친 순 정렬 (FN-046) |
+| `curated_videos` | `active` + `pickedAt` | `GET /api/videos` (FN-096) |
+| `curated_videos` | `placeIds` (멀티키) | 장소 id 로 영상 거꾸로 찾기 (FN-097) |
+| `places` | `title` | 이름으로 장소 찾기 (FN-127) |
+| `score_board` | `contentId` | `getPlacesByIds` 가 점수를 찾는다 |
+| `place_info` | `placeId` | 같은 조회에서 한 줄 설명을 찾는다 |
+
+**쓰는 질의가 없는 인덱스는 걸지 않는다** (소피 #78 리뷰). `curations.placeIds` 와 `places.addr1` 을 뺀 이유다 — 구 거르기는 DB 가 아니라 `curatedVideos.ts` 의 `districtOf` 가 JS 에서 한다.
+
+아래는 **아직 안 걸린 것**이다. 쓰는 기능이 생길 때 같이 건다.
 
 | 질의 | 쓰는 곳 | 필요한 인덱스 |
 |---|---|---|
-| `title` 앞가지 일치 | FN-024 주소로 좁히기 · 장소 검색 | `places.title` |
-| 좌표 범위 | 지도 · 근처 장소 · **FN-034 지도 이동 시 영상 재조회** | `places` 를 **2dsphere** 로 (아래) |
 | `source` + 업종 | 운영 집계 | `places.source`, `places.indsLclsNm` |
 | `salesStatus` | FN-014 폐업 거르기 | `places.salesStatus` |
-| `placeIds` 로 거꾸로 찾기 | **FN-063 장소에 나온 영상 · 글** | `curated_videos.placeIds` · `curations.placeIds` (멀티키) |
-| 최근 업데이트순 | REQ-051 홈 목록 | `curations.updatedAt` |
+| 글에서 거꾸로 찾기 | **FN-063 장소에 나온 글** | `curations.placeIds` (멀티키) — 쓰는 질의가 생기면 |
 | 글쓴이의 글 목록 | FN-047 프로필 | `curations.authorId` |
-| 홈 사이로픽 | FN-092 · 094 · 104 | `curations` 의 `kind` + `category` + `updatedAt` 묶음 |
 | 캐시 만료 | FN-036 영상 카드 | `video_meta.fetchedAt` (TTL 3일) |
+| 못 이은 이름 순위 | FN-139 | `link_unmatched` 의 `count` + `lastSeenAt` — 건수가 늘면 |
 
 **거꾸로 찾기는 지금 빠르다** — `curated_videos` 11건 · `curations` 3건에서 13ms · 11ms 다(2026-12-17 실측). 건수가 적어서지 인덱스가 있어서가 아니다. 글이 수백 편이 되기 전에 멀티키 인덱스를 걸어 둔다.
 
-**좌표는 `mapX`/`mapY` 두 개보다 2dsphere 가 맞다.** 지도 이동마다 사각 범위로 찾는데(REQ-077), 분리된 두 인덱스로는 한쪽만 쓰고 나머지는 훑는다. 다만 지금 `mapX`/`mapY` 는 **문자열**이라 숫자 좌표 배열 필드를 따로 만들어야 한다 — 기존 필드는 건드리지 않고 `loc: { type: "Point", coordinates: [경도, 위도] }` 를 더한다.
+**좌표 인덱스는 두지 않는다.** `places.mapX`(경도) · `mapY`(위도) 는 **숫자(double)** 이고 101,981곳 전부에 들어 있다 — 문자열이라고 적어 뒀던 것은 틀렸다 (소피 #77 리뷰).
+
+한때 `location: { type: "Point", coordinates: [경도, 위도] }` 를 적재하고 2dsphere 를 걸었는데, `$geoWithin $box` 가 2dsphere 를 타지 않아(explain 상 COLLSCAN) 걸어 둔 값을 쓰지 못했다. 지도 범위로 찾는 일(FN-034)은 **영상에 달린 장소 100곳 남짓**만 보므로 `_id` 로 이미 좁혀지고, 좌표는 그 뒤에 범위로 거른다. 12/30 에 `location` 필드와 `location_2dsphere` 를 둘 다 걷어냈다.
 
 **FN-013 을 하기 전에 인덱스를 먼저 건다.** 폐업 대조가 10만 건 갱신이라 인덱스 없이 돌리면 오래 걸린다.
 
