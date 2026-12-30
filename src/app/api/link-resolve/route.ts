@@ -90,7 +90,8 @@ export async function GET(request: NextRequest) {
     result.reason = blocked ? "허용 밖 호스트로 이동해 중단" : reason;
     result.candidates = await toCandidates(clues);
     // DB 에 있는 가게면 우리 장소를 붙인다 (FN-127). 카카오 값은 저장하지 않는다
-    result.candidates = await attachDbPlaces(result.candidates);
+    // 링크 경로에서만 못 이은 이름을 모은다 (FN-139 · 소피 리뷰 #82)
+    result.candidates = await attachDbPlaces(result.candidates, { recordMisses: true });
     if (!process.env.KAKAO_REST_API_KEY) result.reason ??= "서버 설정 없음";
     if (!result.candidates.length && !result.reason) {
       result.reason = clues.length ? "카카오에서 맞는 곳 없음" : "단서 없음";

@@ -20,7 +20,21 @@ export type PlaceCandidate = {
 
 export type NameMatch = {
   place: PlaceCandidate;
-  how: "exact" | "prefix" | "branch" | "inside";
+  how: MatchHow;
+};
+
+export type MatchHow = "exact" | "prefix" | "branch" | "inside";
+
+/**
+ * 같은 규칙으로 걸린 후보 **전부**. 하나로 줄이지 않는다.
+ *
+ * 「배비장보쌈 해운대」처럼 같은 상호가 여러 지점에 있을 때, 여기서 하나를 고르면
+ * 좌표로 고를 기회가 사라진다 — 부르는 쪽이 거리를 재서 고르도록 전부 넘긴다
+ * (소피 리뷰 #82).
+ */
+export type NameMatches = {
+  places: PlaceCandidate[];
+  how: MatchHow;
 };
 
 /**
@@ -114,17 +128,18 @@ export function buildIndex(places: { id: string; name: string }[]): PlaceCandida
  * 후보가 여럿이면 이름이 가장 짧은 것을 고른다 — 「경주집」 을 찾는데 「경주집본점
  * 2호점」 이 먼저 걸리는 쪽을 막는다.
  */
-export function matchName(raw: string, index: PlaceCandidate[]): NameMatch | null {
+/**
+ * 이름으로 걸리는 후보를 **전부** 돌려준다. 규칙은 네 단계이고, 먼저 걸린 단계에서
+ * 멈춘다 — 정확히 같은 이름이 있으면 느슨한 규칙은 보지 않는다.
+ */
+export function matchNames(raw: string, index: PlaceCandidate[]): NameMatches | null {
   const key = nameKey(raw);
   if (key.length < 2) return null;
   // 갈래 이름은 상호가 아니다. 같은 글자를 상호로 쓴 가게가 있어도 맞추지 않는다
   if (GENERIC_NAMES.has(key)) return null;
 
-  const shortest = (list: PlaceCandidate[]) =>
-    list.reduce((a, b) => (a.key.length <= b.key.length ? a : b));
-
   const exact = index.filter((p) => p.key === key);
-  if (exact.length) return { place: shortest(exact), how: "exact" };
+  if (exact.length) return { places: exact, how: "exact" };
 
   // 짧은 쪽이 4자 미만이면 받지 않는다. 장소가 10만 곳이면 두 글자는 무엇이든 맞는다 —
   // 「수영장」이 「수영」, 「은해갈치」가 「은해」, 「쿠키 영상」이 「쿠키」로 걸렸다
@@ -133,19 +148,37 @@ export function matchName(raw: string, index: PlaceCandidate[]): NameMatch | nul
       Math.min(p.key.length, key.length) >= MIN_PREFIX &&
       (p.key.startsWith(key) || key.startsWith(p.key)),
   );
-  if (prefix.length) return { place: shortest(prefix), how: "prefix" };
+  if (prefix.length) return { places: prefix, how: "prefix" };
 
   const bare = withoutBranch(key);
   if (bare) {
     const branch = index.filter((p) => (withoutBranch(p.key) ?? p.key) === bare);
-    if (branch.length) return { place: shortest(branch), how: "branch" };
+    if (branch.length) return { places: branch, how: "branch" };
   }
 
   const inside = index.filter((p) => p.key.length >= MIN_INSIDE && key.includes(p.key));
-  // 여기서는 가장 긴 상호를 고른다 — 포함된 이름이 길수록 우연히 겹친 것이 아니다
-  if (inside.length) {
-    return { place: inside.reduce((a, b) => (a.key.length >= b.key.length ? a : b)), how: "inside" };
-  }
+  if (inside.length) return { places: inside, how: "inside" };
 
   return null;
+}
+
+/**
+ * 후보가 여럿이면 하나로 줄여 돌려준다. 좌표를 못 쓰는 자리(적재 스크립트)에서 쓴다.
+ *
+ * 줄이는 규칙 — `inside` 는 **가장 긴** 상호를 고른다(포함된 이름이 길수록 우연히
+ * 겹친 것이 아니다). 나머지는 **가장 짧은** 상호를 고른다(「신발원」이 「신발원만두」
+ * 보다 본디 이름일 가능성이 높다).
+ *
+ * 좌표가 있으면 이걸 쓰지 말고 `matchNames` 로 전부 받아 거리로 고른다.
+ */
+export function matchName(raw: string, index: PlaceCandidate[]): NameMatch | null {
+  const found = matchNames(raw, index);
+  if (!found) return null;
+
+  const place =
+    found.how === "inside"
+      ? found.places.reduce((a, b) => (a.key.length >= b.key.length ? a : b))
+      : found.places.reduce((a, b) => (a.key.length <= b.key.length ? a : b));
+
+  return { place, how: found.how };
 }

@@ -1,5 +1,6 @@
+import { after } from "next/server";
 import { getDb } from "@/lib/mongodb";
-import { buildIndex, matchName, nameKey } from "@/lib/placeNameMatch";
+import { buildIndex, matchNames, nameKey } from "@/lib/placeNameMatch";
 import { recordUnmatchedNames } from "@/lib/unmatchedNames";
 
 /**
@@ -151,29 +152,38 @@ export async function linkCandidatesToPlaces(
   const index = buildIndex(rows.map((row) => ({ id: row._id, name: row.title })));
 
   const linked = used.map((candidate) => {
-    const match = matchName(candidate.name, index);
-    if (!match) return null;
-
-    const row = byId.get(match.place.id);
-    if (!row) return null;
+    const found = matchNames(candidate.name, index);
+    if (!found) return null;
 
     /**
-     * 좌표가 없는 장소는 잇지 않는다. 같은 이름이 여럿인데 확인할 방법이 없으면
+     * 같은 이름이 여럿이면 **가장 가까운 지점**을 고른다 (소피 리뷰 #82).
+     *
+     * 전에는 이름이 가장 짧은 하나만 골라 그것만 거리를 쟀다. 그래서
+     * 「배비장보쌈 해운대」가 남구 지점으로 좁혀진 뒤 300m 를 넘어 떨어져,
+     * 해운대 좌표를 줬는데도 빈칸이 됐다.
+     *
+     * 좌표가 없는 장소는 건너뛴다 — 같은 이름이 여럿인데 확인할 방법이 없으면
      * 틀릴 수 있고, 틀린 쪽이 빈칸보다 나쁘다.
      */
-    if (row.mapX == null || row.mapY == null) return null;
+    let best: { row: PlaceRow; meters: number } | null = null;
+    for (const place of found.places) {
+      const row = byId.get(place.id);
+      if (!row || row.mapX == null || row.mapY == null) continue;
 
-    const meters = metersBetween(candidate.y, candidate.x, row.mapY, row.mapX);
-    if (meters > SAME_PLACE_METERS) return null;
+      const meters = metersBetween(candidate.y, candidate.x, row.mapY, row.mapX);
+      if (meters > SAME_PLACE_METERS) continue;
+      if (!best || meters < best.meters) best = { row, meters };
+    }
+    if (!best) return null;
 
     return {
-      placeId: row._id,
-      title: row.title,
-      addr1: row.addr1,
-      firstImage: row.firstImage ?? row.customImage ?? null,
-      industry: row.indsSclsNm ?? null,
-      how: match.how,
-      meters,
+      placeId: best.row._id,
+      title: best.row.title,
+      addr1: best.row.addr1,
+      firstImage: best.row.firstImage ?? best.row.customImage ?? null,
+      industry: best.row.indsSclsNm ?? null,
+      how: found.how,
+      meters: best.meters,
     };
   });
 
@@ -190,9 +200,14 @@ export async function linkCandidatesToPlaces(
  *
  * 실패해도 던지지 않는다. 잇기는 부가 정보라, DB 가 죽어도 장소 검색과 링크
  * 저장 자체는 되어야 한다.
+ *
+ * **못 이은 이름 모으기(FN-139)는 `recordMisses` 를 켠 쪽에서만 한다.** 이름으로
+ * 직접 찾는 경로(`/api/place-search`)까지 세면 순위가 「자주 빠지는 이름」이
+ * 아니라 「자주 검색된 이름」이 된다 — 소피 리뷰 #82.
  */
 export async function attachDbPlaces<T extends { name: string; x: number; y: number }>(
   items: T[],
+  options: { recordMisses?: boolean } = {},
 ): Promise<(T & { place: LinkedPlace | null })[]> {
   if (items.length === 0) return [];
 
@@ -200,9 +215,11 @@ export async function attachDbPlaces<T extends { name: string; x: number; y: num
     const linked = await linkCandidatesToPlaces(
       items.map((item) => ({ name: item.name, x: item.x, y: item.y })),
     );
-    // 못 이은 이름을 모아 둔다 (FN-139). 응답을 기다리게 하지 않는다
-    const missed = items.filter((_, i) => !linked[i]).map((item) => item.name);
-    if (missed.length) void recordUnmatchedNames(missed);
+    if (options.recordMisses) {
+      const missed = items.filter((_, i) => !linked[i]).map((item) => item.name);
+      // 응답을 기다리게 하지 않되 날려 버리지도 않는다 — `after` 가 응답 뒤에 돌린다
+      if (missed.length) after(() => recordUnmatchedNames(missed));
+    }
     return items.map((item, i) => ({ ...item, place: linked[i] ?? null }));
   } catch (error) {
     console.error("[linkDbPlaces] 장소 잇기", error);

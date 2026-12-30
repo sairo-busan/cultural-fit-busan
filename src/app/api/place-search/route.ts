@@ -9,6 +9,9 @@ import { attachDbPlaces } from "@/lib/linkDbPlaces";
  *
  * 결과마다 `place` 가 붙는다 (FN-127 · 137) — 우리 DB 에 같은 가게가 있으면 그
  * 장소, 없으면 `null`. 링크에서 찾은 후보와 **같은 규칙**으로 잇는다.
+ *
+ * 다만 못 이은 이름은 여기서 모으지 않는다 (FN-139). 사람이 쳐 넣은 검색어까지
+ * 세면 순위가 「자주 빠지는 이름」이 아니라 「자주 검색된 이름」이 된다.
  */
 export async function GET(request: NextRequest) {
   if (process.env.LINK_LAB_ENABLED !== "true") return new NextResponse(null, { status: 404 });
