@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { SaveButton } from "@/components/place/SaveButton";
 import { districtLabel, districtLabelEn } from "@/lib/placeDisplay";
 import type { RecommendedPlace } from "@/types/place";
@@ -27,9 +26,11 @@ type VideoPlaceRowProps = {
   order: number;
   saved: boolean;
   onToggleSave: (contentId: string) => void;
+  /** 줄을 누르면 장소 시트를 연다 (FE-FEAT-022) */
+  onOpen: () => void;
 };
 
-export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceRowProps) {
+export function VideoPlaceRow({ place, order, saved, onToggleSave, onOpen }: VideoPlaceRowProps) {
   const en = useLocale() === "en";
   const title = en ? (place.titleEn ?? place.title) : place.title;
   const description = en ? place.whyEn : place.whyKo;
@@ -42,17 +43,6 @@ export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceR
   const where = en
     ? districtLabelEn(place.addr1)
     : (place.addr1?.replace(/^부산(광역시)?\s*/u, "") ?? districtLabel(place.addr1));
-
-  /**
-   * 상세가 있는 곳만 링크로 둔다.
-   *
-   * `placeId` 는 `score_board`(큐레이션 118곳)에 있을 때만 채워지는데, `/place/[id]`
-   * 가 상세를 돌려주는 조건이 바로 그것이다(`placeDetail.ts` — score_board 밖이면
-   * null). 영상 속 장소는 대부분 상가(상권)정보라서, 전부 링크로 두면 눌렀을 때
-   * 열에 여덟은 「장소를 찾을 수 없어요」가 뜬다. 눌러 봐야 아는 링크는 링크가
-   * 아니다 — 장소 바텀시트(FE-FEAT-022)가 붙으면 그때 전부 열어 준다.
-   */
-  const hasDetail = place.placeId !== null;
 
   const body = (
     <>
@@ -74,28 +64,24 @@ export function VideoPlaceRow({ place, order, saved, onToggleSave }: VideoPlaceR
 
   return (
     <div className="flex items-start gap-3 py-3.5">
-      {hasDetail ? (
-        <Link
-          href={`/place/${place.contentId}`}
-          className="flex min-w-0 flex-1 items-start gap-3 transition-opacity active:opacity-70"
-        >
-          {body}
-        </Link>
-      ) : (
-        /*
-          글자는 똑같이 둔다. 흐리게 하면 「원래는 눌리는데 지금 막혔다」로 읽히는데
-          (docs/design/DESIGN.md 원칙 6) 여기는 열 상세가 아예 없는 것이다.
-          누를 곳이 없으면 누를 수 있어 보이지 않게만 하면 된다.
-        */
-        <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>
-      )}
+      {/*
+        다른 화면으로 가지 않고 시트를 연다 — 영상이 계속 재생돼야 하고, 상가정보
+        장소는 `/place/[id]` 로 보내면 거의 빈 화면이 된다 (FE-FEAT-022)
+      */}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-start gap-3 text-left transition-opacity active:opacity-70"
+      >
+        {body}
+      </button>
 
       <SaveButton
         saved={saved}
         onToggle={() => onToggleSave(place.contentId)}
         placeName={title}
         onScrim={false}
-        className="-mt-2 -mr-3.5"
+        className="-mt-2 -mr-[14px]"
       />
     </div>
   );

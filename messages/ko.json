@@ -44,7 +44,16 @@
     "savedToast": "저장한 곳에 담았어요",
     "savedToastAction": "보기",
     "removedToast": "저장을 해제했어요",
-    "undo": "되돌리기"
+    "undo": "되돌리기",
+    "sheet": {
+      "order": "영상 속 {order}번",
+      "save": "저장하기",
+      "saved": "저장됨",
+      "kakaoMap": "카카오맵에서 보기",
+      "detail": "자세히 보기",
+      "close": "닫기",
+      "mapFailed": "지도를 불러오지 못했어요"
+    }
   },
   "home": {
     "weatherCity": "부산",

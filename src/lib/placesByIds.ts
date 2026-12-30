@@ -44,6 +44,8 @@ type PlaceDoc = {
   barrierFree?: boolean | null;
   /** 상가(상권)정보로 들어온 장소에만 있다. 없으면 TourAPI 출처다 */
   source?: "tour" | "sdsc";
+  /** 상가(상권)정보 업종 소분류. 장소 시트에서 「무슨 가게인지」 한 줄로 쓴다 */
+  indsSclsNm?: string | null;
 };
 
 type ScoreBoardDoc = {
@@ -178,6 +180,7 @@ function toRecommendedPlace(
     tel: place.tel,
     cpyrhtDivCd: place.cpyrhtDivCd,
     info: place.info ?? [],
+    industry: place.indsSclsNm ?? null,
     eventStartDate: place.eventStartDate ?? null,
     eventEndDate: place.eventEndDate ?? null,
 
