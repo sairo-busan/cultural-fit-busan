@@ -40,7 +40,7 @@ type Policy = { title: string; updated: string; sections: Section[] };
 const CONTACT = "sairo.guide@gmail.com";
 const OFFICER_KO = "SAIRO 팀";
 const OFFICER_EN = "SAIRO team";
-const UPDATED = "2026-12-18";
+const UPDATED = "2026-12-30";
 
 const KO: Policy = {
   title: "개인정보처리방침",
@@ -73,7 +73,7 @@ const KO: Policy = {
       h: "외부 서비스 연결",
       p: [
         "영상과 지도는 이용자의 기기가 아래 서비스에 직접 연결해 불러옵니다. 이때 기기의 IP 주소와 브라우저 정보가 해당 서비스에 전달될 수 있습니다.",
-        "유튜브(YouTube · Google) — 영상 재생에 사용합니다. 재생을 누르기 전에는 플레이어를 만들지 않으며, 유튜브의 개인정보 보호 강화 모드(youtube-nocookie.com)를 사용합니다.",
+        "유튜브(YouTube · Google) — 영상 재생에 사용합니다. 재생을 누르기 전에는 플레이어를 만들지 않으며, 유튜브의 개인정보 보호 강화 모드(youtube-nocookie.com)를 사용합니다. 다만 영상 목록을 볼 때 썸네일은 재생 전에도 유튜브에서 바로 불러옵니다.",
         "카카오 지도(Kakao Maps) — 지도 표시에 사용합니다. 지도가 있는 화면에서 지도 SDK 를 내려받습니다.",
         "SAIRO 는 이 연결로 오가는 정보를 받지 않습니다. 각 서비스가 전달받은 정보는 그 서비스의 개인정보처리방침을 따릅니다.",
       ],
@@ -137,7 +137,7 @@ const EN: Policy = {
       h: "Connections to other services",
       p: [
         "Videos and maps are loaded by your device connecting directly to the services below. Those services may receive your device's IP address and browser information.",
-        "YouTube (Google) \u2014 video playback. No player is created until you press play, and we use YouTube's privacy-enhanced mode (youtube-nocookie.com).",
+        "YouTube (Google) \u2014 video playback. No player is created until you press play, and we use YouTube's privacy-enhanced mode (youtube-nocookie.com). Thumbnails, however, are loaded straight from YouTube while you browse a video list, before any playback.",
         "Kakao Maps \u2014 map display. The map SDK is downloaded on screens that show a map.",
         "SAIRO does not receive anything exchanged over these connections. What each service receives is governed by that service's own privacy policy.",
       ],
