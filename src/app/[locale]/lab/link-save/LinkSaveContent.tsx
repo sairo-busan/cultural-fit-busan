@@ -20,6 +20,11 @@ type Place = {
   category: string | null;
   x: number;
   y: number;
+  /**
+   * 우리 DB 에 같은 가게가 있으면 그 장소 (FN-127). 서버가 이름으로 좁히고
+   * 좌표 300m 안일 때만 잇는다 — 10만 곳 전부와 맞춘다.
+   */
+  place?: { placeId: string; title: string; how: string; meters: number } | null;
 };
 
 type Candidate = Place & { evidence: string; kind: "pin" | "stamp" | "tag" | "title" | "map" };
@@ -113,11 +118,16 @@ export function writePick(url: string, picked: Picked[]) {
  */
 export function LinkSaveContent() {
   const router = useRouter();
-  const { matchCatalog, fitLabel } = useCatalog();
+  const { fitLabel } = useCatalog();
 
+  /**
+   * DB 장소는 **서버가 정한다** (FN-137). 예전에는 이 화면이 브라우저로 받은
+   * 태깅 120곳과만 맞춰서, 그 밖의 가게는 이름만 남았다. 지금은 서버가
+   * `places` 101,981곳과 맞춘 결과를 그대로 쓴다.
+   */
   const toPicked = (p: Place): Picked => ({
     label: p.name,
-    placeId: matchCatalog(p.name, p.x, p.y),
+    placeId: p.place?.placeId ?? null,
     kakaoId: p.kakaoId,
   });
 
