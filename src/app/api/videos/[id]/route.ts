@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCuratedVideo } from "@/lib/curatedVideos";
+import { isYouTubeUnavailable } from "@/lib/youtubeVideos";
 
 /**
  * GET /api/videos/[id]   (id = 유튜브 영상 id)
@@ -23,9 +24,12 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/videos/
       headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
     });
   } catch (error) {
+    // 목록(`../route.ts`)과 같은 구분이다 — 유튜브가 못 주면 상류 실패(502), 키가
+    // 없는 것은 우리 설정 문제라 500 (소피 #84 리뷰)
+    const upstream = isYouTubeUnavailable(error) && error.kind === "upstream";
     return NextResponse.json(
       { error: "영상 상세 조회 실패", detail: (error as Error).message },
-      { status: 500 },
+      { status: upstream ? 502 : 500 },
     );
   }
 }
