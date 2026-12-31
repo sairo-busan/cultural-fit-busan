@@ -61,10 +61,31 @@ const cache = new Map<string, { meta: VideoMeta; cachedAt: number }>();
  * 그건 지금처럼 결과에서 빠지고, 상세는 404 가 맞다.
  */
 export class YouTubeUnavailableError extends Error {
-  constructor(message: string) {
+  /**
+   * 못 부른 까닭. 라우트가 상태코드를 가를 때 쓴다 — 유튜브가 죽은 것은
+   * **상류 실패(502)** 고, 키가 없는 것은 **우리 설정 문제(500)** 다.
+   */
+  readonly kind: "upstream" | "config";
+
+  constructor(message: string, kind: "upstream" | "config" = "upstream") {
     super(message);
     this.name = "YouTubeUnavailableError";
+    this.kind = kind;
   }
+}
+
+/**
+ * 유튜브를 못 불러서 난 오류인지. **`instanceof` 를 쓰지 않는다** — 같은 파일이
+ * 서버 · 라우트 번들에 따로 담기면 클래스가 둘이 되어 `instanceof` 가 엇나간다.
+ * 이름과 `kind` 로 본다.
+ */
+export function isYouTubeUnavailable(error: unknown): error is YouTubeUnavailableError {
+  if (error instanceof YouTubeUnavailableError) return true;
+  const kind = (error as { name?: unknown; kind?: unknown } | null)?.kind;
+  return (
+    (error as { name?: unknown } | null)?.name === "YouTubeUnavailableError" &&
+    (kind === "upstream" || kind === "config")
+  );
 }
 
 /** `PT1H2M3S` → 초 */
@@ -124,7 +145,7 @@ export async function getVideoMeta(videoIds: string[]): Promise<Map<string, Vide
   if (missing.length === 0) return found;
   if (!key) {
     console.error("[youtubeVideos] YOUTUBE_API_KEY 없음 — 영상 메타데이터를 받지 못한다");
-    throw new YouTubeUnavailableError("YOUTUBE_API_KEY 없음");
+    throw new YouTubeUnavailableError("YOUTUBE_API_KEY 없음", "config");
   }
 
   for (let i = 0; i < missing.length; i += BATCH) {

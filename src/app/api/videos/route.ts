@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCuratedVideos } from "@/lib/curatedVideos";
+import { isYouTubeUnavailable } from "@/lib/youtubeVideos";
 import { BUSAN_DISTRICTS, parseBbox, VIDEO_SECTION_KEYS } from "@/lib/videoSections";
 
 /**
@@ -49,9 +50,15 @@ export async function GET(request: NextRequest) {
       headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
     });
   } catch (error) {
+    /*
+      유튜브가 못 주는 것은 **상류 실패(502)** 다. 전에는 전부 500 이라 유튜브가
+      죽은 것을 우리 장애로 셌다 (`.claude/rules/api.md` · 소피 동의, 12/24).
+      키가 없는 것은 우리 설정 문제라 500 으로 남긴다.
+    */
+    const upstream = isYouTubeUnavailable(error) && error.kind === "upstream";
     return NextResponse.json(
       { error: "영상 목록 조회 실패", detail: (error as Error).message },
-      { status: 500 },
+      { status: upstream ? 502 : 500 },
     );
   }
 }
