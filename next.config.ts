@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
   images: {
     // 앱에는 이미지 최적화 서버가 없다. TourAPI 원본을 그대로 받는다
     unoptimized: isApp,
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         // 링크 저장 실험(lab/link-save) — 출처 영상 썸네일
