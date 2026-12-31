@@ -52,3 +52,6 @@ docs/TourAPI_영문_연결표_71.csv
 # 서명 키 — 저장소에 두지 않는다
 *.jks
 *.keystore
+
+# 각자 자기 에이전트에게 주는 규칙 (소피 #77 리뷰)
+CLAUDE.local.md
