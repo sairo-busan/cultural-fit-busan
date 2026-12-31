@@ -40,7 +40,7 @@ type Policy = { title: string; updated: string; sections: Section[] };
 const CONTACT = "sairo.guide@gmail.com";
 const OFFICER_KO = "SAIRO 팀";
 const OFFICER_EN = "SAIRO team";
-const UPDATED = "2026-12-30";
+const UPDATED = "2026-12-31";
 
 const KO: Policy = {
   title: "개인정보처리방침",
@@ -67,7 +67,7 @@ const KO: Policy = {
         "장소 목록 · 장소 상세 · 날씨를 받기 위해 SAIRO 서버에 요청을 보냅니다. 이 요청에는 이용자를 식별하는 값이 들어가지 않습니다.",
         "저장 탭을 열면 기기에 저장해 둔 장소 번호를 SAIRO 서버에 보내 그 장소들의 정보를 받습니다. 보내는 것은 장소 번호뿐이며, 이름 · 계정 · 기기 식별자처럼 이용자를 가리키는 값은 함께 보내지 않습니다. 이 응답은 공용 캐시에 두지 않습니다.",
         "SAIRO 서버는 한국관광공사 TourAPI, 기상청 단기예보 조회서비스, 소상공인시장진흥공단 상가(상권)정보에서 공개 정보를 받아 전달합니다.",
-        "SAIRO 서버를 운영하는 호스팅 서비스(Vercel)의 요청 기록에는 요청 주소와 접속 IP 가 1시간 동안 남습니다. 저장 탭 요청의 주소에는 장소 번호가 들어갑니다. SAIRO 는 이 기록을 따로 내려받거나 분석하지 않으며, 다른 정보와 연결하지 않습니다.",
+        "SAIRO 서버를 운영하는 호스팅 서비스(Vercel)의 요청 기록에는 요청 주소와 접속 IP, 브라우저 정보가 1시간 동안 남습니다. 저장 탭 요청의 주소에는 장소 번호가 들어갑니다. SAIRO 는 이 기록을 따로 내려받거나 분석하지 않으며, 다른 정보와 연결하지 않습니다.",
       ],
     },
     {
@@ -132,7 +132,7 @@ const EN: Policy = {
         "The app calls the SAIRO server to load places, place details, and weather. These requests carry no value that identifies you.",
         "When you open the Saved tab, the app sends the place numbers stored on your device to the SAIRO server to fetch those places' details. Only the place numbers are sent \u2014 no name, account, or device identifier goes with them. These responses are not kept in any shared cache.",
         "The SAIRO server relays public data from the Korea Tourism Organization (TourAPI), the Korea Meteorological Administration short-term forecast service, and the Korea SMEs and Startups Agency commercial district dataset.",
-        "The hosting provider that runs the SAIRO server (Vercel) keeps request logs for one hour; those logs hold the request URL and the originating IP address, and the Saved tab's request URL contains place numbers. SAIRO does not download, analyse, or combine those logs with anything else.",
+        "The hosting provider that runs the SAIRO server (Vercel) keeps request logs for one hour; those logs hold the request URL, the originating IP address, and browser information, and the Saved tab's request URL contains place numbers. SAIRO does not download, analyse, or combine those logs with anything else.",
       ],
     },
     {
